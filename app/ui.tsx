@@ -1,0 +1,340 @@
+"use client";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useRef,
+  type ReactNode,
+  type ButtonHTMLAttributes,
+} from "react";
+import { Slot as RadixSlot } from "@radix-ui/react-slot";
+import { cva } from "class-variance-authority";
+import { dateOf, type Slot } from "@/lib/calendar";
+const Context = createContext({ ur: false, online: true });
+export function useText() {
+  const { ur, online } = useContext(Context);
+  return {
+    ur,
+    online,
+    t: (en: string, u: string) => (ur ? u : en),
+    lang: ur ? ("ur" as const) : ("en" as const),
+  };
+}
+const button = cva("transition-colors", {
+  variants: { primary: { true: "primary" } },
+});
+export function Button({
+  asChild,
+  primary,
+  className,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  asChild?: boolean;
+  primary?: boolean;
+}) {
+  const Component = asChild ? RadixSlot : "button";
+  return <Component className={button({ primary, className })} {...props} />;
+}
+export function Shell({
+  children,
+  initial,
+}: {
+  children: ReactNode;
+  initial: string;
+}) {
+  const [ur, set] = useState(initial === "ur"),
+    [online, connect] = useState(true);
+  useEffect(() => {
+    const change = () => connect(navigator.onLine);
+    change();
+    window.addEventListener("online", change);
+    window.addEventListener("offline", change);
+    return () => {
+      window.removeEventListener("online", change);
+      window.removeEventListener("offline", change);
+    };
+  }, []);
+  return (
+    <Context.Provider value={{ ur, online }}>
+      <header>
+        <a href="/">
+          <svg viewBox="0 0 40 40" aria-hidden>
+            <rect width="40" height="40" rx="10" fill="#b1fa52" />
+            <path
+              d="M7 30 17 9h7l10 21h-7l-7-15-7 15zm10 0 3-7 4 7z"
+              fill="#101513"
+            />
+          </svg>
+          Aqsa Indoor Games
+        </a>
+        <button
+          onClick={() => {
+            const l = ur ? "en" : "ur";
+            document.cookie =
+              "language=" + l + "; Max-Age=31536000; Path=/; SameSite=Lax";
+            document.documentElement.lang = l;
+            document.documentElement.dir = ur ? "ltr" : "rtl";
+            set(!ur);
+          }}
+        >
+          {ur ? "English" : "اردو"}
+        </button>
+      </header>
+      {!online && (
+        <p role="alert">
+          {ur ? "انٹرنیٹ دوبارہ جوڑیں" : "Reconnect to continue"}
+        </p>
+      )}
+      <main>
+        <fieldset disabled={!online} className="min-w-0">
+          {children}
+        </fieldset>
+      </main>
+    </Context.Provider>
+  );
+}
+export const cash = (n: number) =>
+  "Rs " + (n / 100).toLocaleString("en-PK", { maximumFractionDigits: 2 });
+export const clock = (n: number) =>
+  new Date(n).toLocaleTimeString("en-US", {
+    timeZone: "Asia/Karachi",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+export const range = (s: number, e: number) =>
+  dateOf(s) +
+  " · " +
+  clock(s) +
+  " – " +
+  (dateOf(e) !== dateOf(s) ? dateOf(e) + " " : "") +
+  clock(e);
+export const wa = (phone: string, message: string) =>
+  "https://wa.me/" +
+  phone.replace("+", "") +
+  "?text=" +
+  encodeURIComponent(message);
+const words: Record<string, [string, string]> = {
+  available: ["Available", "دستیاب"],
+  selected: ["Selected", "منتخب"],
+  held: ["Held", "عارضی بکنگ"],
+  block: ["Blocked", "بند"],
+  booked: ["Booked", "بک ہے"],
+  closed: ["Closed", "بند"],
+  review: ["Payment under review", "ادائیگی کی جانچ جاری ہے"],
+  confirmed: ["Confirmed", "تصدیق ہو گئی"],
+  expired: ["Expired", "مدت ختم"],
+  rejected: ["Rejected", "مسترد"],
+  correction: ["New proof required", "نیا ثبوت درکار ہے"],
+  cancelled: ["Cancelled", "منسوخ"],
+  completed: ["Completed", "مکمل"],
+  "no-show": ["No-show", "غیر حاضر"],
+  conflict: [
+    "Availability or price changed. Refresh and check again.",
+    "وقت یا قیمت بدل گئی ہے۔ دوبارہ دیکھیں۔",
+  ],
+  invalid: ["Check the entered details.", "درج کردہ معلومات چیک کریں۔"],
+  login: ["Sign in again.", "دوبارہ لاگ ان کریں۔"],
+  missing: [
+    "Link unavailable. Contact the venue.",
+    "لنک دستیاب نہیں۔ انتظامیہ سے رابطہ کریں۔",
+  ],
+  denied: ["Owner access required.", "مالک کی اجازت ضروری ہے۔"],
+  setup: [
+    "Online booking is not open yet.",
+    "آن لائن بکنگ ابھی شروع نہیں ہوئی۔",
+  ],
+  advance: [
+    "Check the required advance and payment method.",
+    "پیشگی رقم اور طریقہ چیک کریں۔",
+  ],
+  amount: ["Check the outstanding amount.", "بقایا رقم چیک کریں۔"],
+  image: [
+    "Use a valid JPEG, PNG or WebP up to 5 MB.",
+    "پانچ ایم بی تک درست تصویر منتخب کریں۔",
+  ],
+  slow: ["Too many attempts. Try in ten minutes.", "دس منٹ بعد کوشش کریں۔"],
+  settle: ["Resolve paid visits first.", "پہلے ادا شدہ دوروں کا حساب کریں۔"],
+  server: [
+    "Request failed. Please retry.",
+    "درخواست ناکام ہوئی۔ دوبارہ کوشش کریں۔",
+  ],
+};
+export function Label({ code }: { code: string }) {
+  const { ur } = useText();
+  return (words[code] || words.server)[ur ? 1 : 0];
+}
+export function ErrorText({ error }: { error: string }) {
+  return error ? (
+    <p role="alert">
+      <Label code={error} />
+    </p>
+  ) : null;
+}
+export async function api<T>(
+  path: string,
+  body?: unknown,
+  init?: RequestInit,
+): Promise<T> {
+  const res = await fetch("/api/" + path, {
+    cache: "no-store",
+    ...(body
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }
+      : {}),
+    ...init,
+  });
+  const data = await res.json();
+  if (!res.ok) throw Error(data.error || "server");
+  return data;
+}
+export function useLive<T>(path: string, initial?: T) {
+  const [data, set] = useState(initial),
+    [error, fail] = useState(""),
+    [rev, refresh] = useState(0);
+  useEffect(() => {
+    let active = true,
+      seq = 0;
+    function load() {
+      const id = ++seq;
+      api<T>(path)
+        .then((v) => {
+          if (active && id === seq) {
+            set(v);
+            fail("");
+          }
+        })
+        .catch((e) => {
+          if (active && id === seq) {
+            fail(e.message);
+            set(undefined);
+          }
+        });
+    }
+    load();
+    const timer = setInterval(load, 30000);
+    window.addEventListener("focus", load);
+    window.addEventListener("online", load);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener("focus", load);
+      window.removeEventListener("online", load);
+    };
+  }, [path, rev]);
+  return { data, error, reload: () => refresh((v) => v + 1) };
+}
+export function useSubmit() {
+  const key = useRef({ input: "", key: "" }),
+    [busy, set] = useState(false),
+    [error, fail] = useState("");
+  async function send<T>(
+    path: string,
+    body: object,
+    success: (value: T) => void,
+  ) {
+    if (busy) return;
+    const input = JSON.stringify(body);
+    if (key.current.input !== input)
+      key.current = { input, key: crypto.randomUUID() };
+    set(true);
+    fail("");
+    try {
+      const data = await api<T>(path, { ...body, key: key.current.key });
+      key.current.input = "";
+      success(data);
+    } catch (e) {
+      fail(e instanceof Error ? e.message : "server");
+    } finally {
+      set(false);
+    }
+  }
+  return { send, busy, error };
+}
+export function GuestFields() {
+  const { t } = useText();
+  return (
+    <>
+      <label>
+        {t("Name", "نام")}
+        <input name="name" autoComplete="name" required maxLength={180} />
+      </label>
+      <label>
+        {t("WhatsApp number", "واٹس ایپ نمبر")}
+        <input
+          dir="ltr"
+          name="phone"
+          placeholder="03XX XXXXXXX"
+          type="tel"
+          autoComplete="tel"
+          required
+          pattern="(0|\+92)3[0-9 ]{9,15}"
+        />
+      </label>
+    </>
+  );
+}
+export function Slots({
+  slots,
+  chosen,
+  choose,
+}: {
+  slots: Slot[];
+  chosen: number[];
+  choose: (a: number[]) => void;
+}) {
+  const { t } = useText();
+  return (
+    <>
+      {chosen.length > 0 && (
+        <p>
+          {t(
+            "Only consecutive times can be combined. Tap an end to remove it.",
+            "صرف مسلسل اوقات منتخب کریں۔ ہٹانے کے لیے آخری یا پہلا وقت دبائیں۔",
+          )}
+        </p>
+      )}
+      {slots.map((s) => {
+        const on = chosen.includes(s.start),
+          first = chosen[0],
+          last = chosen.at(-1);
+        const valid = on
+          ? s.start === first || s.start === last
+          : !chosen.length ||
+            s.end === first ||
+            slots.find((r) => r.start === last)?.end === s.start;
+        return (
+          <button
+            key={s.start}
+            type="button"
+            className="slot"
+            aria-pressed={on}
+            disabled={!valid || s.state !== "available"}
+            onClick={() =>
+              choose(
+                on
+                  ? chosen.filter((v) => v !== s.start)
+                  : [...chosen, s.start].sort((a, b) => a - b),
+              )
+            }
+          >
+            <span dir="ltr">
+              {dateOf(s.start) !== dateOf(slots[0].start) &&
+                dateOf(s.start) + " "}
+              {clock(s.start)} –{" "}
+              {dateOf(s.end) !== dateOf(s.start) && dateOf(s.end) + " "}
+              {clock(s.end)}
+            </span>
+            <b className={!on && s.state === "available" ? "accent" : ""}>
+              <Label code={on ? "selected" : s.state} />
+            </b>
+            <span dir="ltr">{s.price ? cash(s.price) : "—"}</span>
+          </button>
+        );
+      })}
+    </>
+  );
+}
