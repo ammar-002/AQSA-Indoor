@@ -115,6 +115,7 @@ export async function execute(user: Principal, data: unknown) {
   const fingerprint = hash(
     JSON.stringify(c.action === "staff" ? { ...c, password: "" } : c),
   );
+  if (c.action === "staff") check((await staff(db, user)).owner, "denied", 403);
   const digest =
     c.action === "staff" ? await bcrypt.hash(c.password, 12) : null;
   const preview = c.action === "previewSeries";
@@ -147,12 +148,25 @@ export async function execute(user: Principal, data: unknown) {
           actor: actor.id,
           action: c.action,
           target: id,
+          changes: {
+            fields: Object.keys(
+              c.action === "settings" ? c.settings : c,
+            ).filter((k) => !["password", "key", "action", "id"].includes(k)),
+            ...("reason" in c && c.reason ? { reason: c.reason } : {}),
+            ...("amount" in c ? { amount: c.amount, method: c.method } : {}),
+            ...("starts" in c ? { starts: c.starts, total: c.expected } : {}),
+          },
           fingerprint,
         },
       });
       return { id };
     }
     if (c.action === "staff") {
+      check(
+        !(await tx.staff.findUnique({ where: { login: c.login } })),
+        "invalid",
+        400,
+      );
       const row = await tx.staff.create({
         data: { login: c.login, password: digest!, owner: c.owner },
       });

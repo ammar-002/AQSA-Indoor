@@ -92,7 +92,14 @@ function Console({ today }: { today: string }) {
   const [moving, move] = useState<Visit>(),
     [notice, tell] = useState("");
   const { data, error, reload } = useLive<Daily | Setup | Report>(
-    "admin?view=" + view + "&date=" + date + "&page=" + page + filter,
+    "admin?view=" +
+      view +
+      "&date=" +
+      date +
+      "&page=" +
+      page +
+      filter +
+      (moving ? "&moving=" + moving.id : ""),
   );
   const submit = useSubmit();
   const run: Run = (action, body, done) => {
@@ -173,6 +180,7 @@ function Console({ today }: { today: string }) {
                 <option value="">{t("All statuses", "تمام حالات")}</option>
                 {[
                   "held",
+                  "expired",
                   "review",
                   "confirmed",
                   "correction",
@@ -307,7 +315,23 @@ function Editor({
           ? t("Move booking", "وقت بدلیں") + " " + moving.ref
           : t("+ Add booking or block time", "بکنگ یا بند وقت شامل کریں")}
       </summary>
-      <Slots slots={data.slots} chosen={starts} choose={set} />
+      <Slots
+        slots={data.slots}
+        chosen={starts}
+        choose={set}
+        inspect={(s) => {
+          const b = data.bookings.find(
+            (b) =>
+              b.start < s.end &&
+              b.end > s.start &&
+              ["confirmed", "review", "held", "correction", "block"].includes(
+                b.status,
+              ),
+          );
+          if (b)
+            document.getElementById(b.id)?.scrollIntoView({ block: "center" });
+        }}
+      />
       {moving && <button onClick={stop}>{t("Stop moving", "واپس")}</button>}
       {!!lines.length && (
         <form
@@ -426,7 +450,7 @@ function VisitCard({
   }
   if (b.status === "block")
     return (
-      <article>
+      <article id={b.id}>
         {range(b.start, b.end)} · {b.reason}{" "}
         <button onClick={() => run("unblock", { id })}>
           {t("Unblock", "کھولیں")}
@@ -434,7 +458,7 @@ function VisitCard({
       </article>
     );
   return (
-    <article>
+    <article id={b.id}>
       <div className="row">
         <strong>
           {b.name} · <bdi>{b.phone}</bdi>

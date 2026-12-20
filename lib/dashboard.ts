@@ -4,6 +4,24 @@ import { dayInput, method } from "./input";
 import { dateOf, midnight, day, shift } from "./calendar";
 import { live, paid } from "./reserve";
 import { z } from "zod";
+async function staffSlots(
+  date: string,
+  p: NonNullable<Awaited<ReturnType<typeof settings>>>,
+  now: number,
+  moving?: string,
+) {
+  const days = await Promise.all(
+    [date, shift(date, 1)].map((d) => calendar(db, d, p, now, false, moving)),
+  );
+  const slots = days[0];
+  for (const slot of days[1]) {
+    if (slots.at(-1)?.end !== slot.start) break;
+    slots.push(slot);
+  }
+  return slots.map((s) =>
+    s.end <= now && s.state === "available" ? { ...s, state: "closed" } : s,
+  );
+}
 export async function dashboard(user: Principal, params: URLSearchParams) {
   const actor = await staff(db, user);
   const { view, date, search, status, monthly, payment, page } = z
@@ -108,7 +126,19 @@ export async function dashboard(user: Principal, params: URLSearchParams) {
             ],
           }
         : {}),
-      ...(status ? { status } : {}),
+      ...(status === "expired"
+        ? {
+            status: { in: ["held", "correction"] },
+            deadline: { lte: new Date(now) },
+          }
+        : status
+          ? {
+              status,
+              ...(["held", "correction"].includes(status)
+                ? { deadline: { gt: new Date(now) } }
+                : {}),
+            }
+          : {}),
     },
     include: {
       allocations: { select: { amount: true } },
@@ -141,6 +171,8 @@ export async function dashboard(user: Principal, params: URLSearchParams) {
     bookings,
     groups,
     more: rows.length > 100,
-    slots: p ? await calendar(db, date, p, now, false) : [],
+    slots: p
+      ? await staffSlots(date, p, now, params.get("moving") || undefined)
+      : [],
   };
 }

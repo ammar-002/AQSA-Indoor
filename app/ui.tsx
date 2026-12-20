@@ -287,10 +287,12 @@ export function Slots({
   slots,
   chosen,
   choose,
+  inspect,
 }: {
   slots: Slot[];
   chosen: number[];
   choose: (a: number[]) => void;
+  inspect?: (s: Slot) => void;
 }) {
   const { t } = useText();
   return (
@@ -318,13 +320,15 @@ export function Slots({
             type="button"
             className="slot"
             aria-pressed={on}
-            disabled={!valid || s.state !== "available"}
+            disabled={s.state === "available" ? !valid : !inspect}
             onClick={() =>
-              choose(
-                on
-                  ? chosen.filter((v) => v !== s.start)
-                  : [...chosen, s.start].sort((a, b) => a - b),
-              )
+              s.state !== "available"
+                ? inspect?.(s)
+                : choose(
+                    on
+                      ? chosen.filter((v) => v !== s.start)
+                      : [...chosen, s.start].sort((a, b) => a - b),
+                  )
             }
           >
             <span dir="ltr">

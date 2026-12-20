@@ -1,3 +1,5 @@
+import { PrismaClient } from "@prisma/client";
+import { schedule } from "../lib/public";
 import { execute } from "../lib/admin";
 import { dashboard } from "../lib/dashboard";
 import { attach, proofFile } from "../lib/proofs";
@@ -66,7 +68,13 @@ test("MySQL reservation lifecycle", async (t) => {
     expected: p.base,
   });
   const requests = [guest(), guest()];
-  const results = await Promise.allSettled(requests.map(reserve));
+  const independent = new PrismaClient();
+  t.after(() => independent.$disconnect());
+  await independent.$connect();
+  const results = await Promise.allSettled([
+    reserve(requests[0], db),
+    reserve(requests[1], independent),
+  ]);
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
   const winner = requests[results.findIndex((r) => r.status === "fulfilled")];
   const b = await reserve(winner);
@@ -204,4 +212,60 @@ test("MySQL reservation lifecycle", async (t) => {
     owner,
   );
   assert.equal(await db.receipt.count(), 5);
+  const boss = { id: owner.id, version: 1 };
+  const refund = await db.receipt.findFirstOrThrow({
+    where: { amount: { lt: 0 } },
+  });
+  await act("reverse", { id: refund.id, reason: "Wrong entry" }, owner);
+  await assert.rejects(
+    act("reverse", { id: refund.id, reason: "Repeated" }, owner),
+  );
+  const audit = await db.audit.findFirstOrThrow({
+    where: { action: "reverse" },
+  });
+  assert.equal((audit.changes as { reason: string }).reason, "Wrong entry");
+  const report = await dashboard(
+    boss,
+    new URLSearchParams({ date: dateOf(Date.now()), view: "reports" }),
+  );
+  assert.ok("totals" in report);
+  assert.equal(report.totals.net, p.base * (1 + month.length) + 45000);
+  const preview = (await execute(admin, {
+    ...series,
+    key: randomUUID(),
+    action: "previewSeries",
+  })) as { dates: { total: number | null }[] };
+  assert.ok(preview.dates.some((d) => d.total === null));
+  await assert.rejects(execute(admin, { ...series, key: randomUUID() }));
+  const moveStart = start + 180 * minute;
+  await act("move", { starts: [moveStart], expected: p.base });
+  assert.equal((await track(token(second.key))).start, moveStart);
+  const replacement = (await act("replace")) as { link: string };
+  await assert.rejects(track(token(second.key)));
+  assert.equal((await track(replacement.link.split("/").pop()!)).paid, p.base);
+  const block = await db.booking.findFirstOrThrow({
+    where: { status: "block" },
+  });
+  await act("unblock", { id: block.id });
+  const closing = {
+    action: "settings",
+    settings: { ...p, closed: [from], base: p.base + 100 },
+    date: from,
+    key: randomUUID(),
+  };
+  await assert.rejects(execute(admin, closing));
+  const proposed = (await execute(boss, { ...closing, action: "preview" })) as {
+    conflicts: string[];
+  };
+  assert.ok(proposed.conflicts.length);
+  await execute(boss, closing);
+  assert.equal((await schedule(from, true)).next, shift(from, 1));
+  assert.equal(
+    (await db.booking.findUniqueOrThrow({ where: { id: current.id } })).total,
+    p.base,
+  );
+  await act("toggle", { id: manager.id }, owner);
+  await assert.rejects(act("replace"));
+  await act("toggle", { id: manager.id }, owner);
+  await assert.rejects(act("replace"));
 });

@@ -53,7 +53,10 @@ export function identity(
     source,
   };
 }
-export async function reserve(data: unknown) {
+export async function reserve(
+  data: unknown,
+  client?: import("@prisma/client").PrismaClient,
+) {
   const input = hold.parse(data);
   const fingerprint = hash(JSON.stringify(input)),
     key = hash("guest/" + input.key),
@@ -92,7 +95,7 @@ export async function reserve(data: unknown) {
       },
     });
     return { id: b.id, deadline: b.deadline, link: "/track/" + secret };
-  });
+  }, client);
 }
 export const live = (
   b: { status: string; deadline: Date },

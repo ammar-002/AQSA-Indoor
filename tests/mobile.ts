@@ -82,8 +82,10 @@ async function main() {
       .first()
       .click();
     const tomorrow = shift(dateOf(Date.now()), 1);
-    await page.locator("input[type=date]").fill(tomorrow);
-    await page.waitForResponse((r) => r.url().includes("date=" + tomorrow));
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("date=" + tomorrow)),
+      page.locator("input[type=date]").fill(tomorrow),
+    ]);
     await page.locator("button.slot:enabled").first().click();
     await page.locator("input[name=name]").fill("Mobile guest");
     await page.locator("input[name=phone]").fill("03001234567");

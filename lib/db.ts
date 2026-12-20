@@ -42,8 +42,11 @@ export async function settings(tx: Tx = db) {
     (await tx.ground.findUniqueOrThrow({ where: { id: 1 } })).settings,
   ).data;
 }
-export function locked<T>(fn: (tx: Tx) => Promise<T>) {
-  return db.$transaction(
+export function locked<T>(
+  fn: (tx: Tx) => Promise<T>,
+  client: PrismaClient = db,
+) {
+  return client.$transaction(
     async (tx) => {
       const rows = await tx.$queryRaw<
         { id: number }[]
