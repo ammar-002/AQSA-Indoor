@@ -324,6 +324,11 @@ export async function execute(user: Principal, data: unknown) {
         break;
       case "cancel":
         check(["confirmed", "held", "review", "correction"].includes(status));
+        if (status === "review")
+          await tx.proof.updateMany({
+            where: { bookingId: b.id, state: "review" },
+            data: { state: "cancelled", reviewer: actor.id, reason: c.reason },
+          });
         await update("cancelled", c.reason);
         break;
       case "approve":

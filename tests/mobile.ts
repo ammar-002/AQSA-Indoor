@@ -32,27 +32,7 @@ async function main() {
         password: await bcrypt.hash(pass, 12),
       },
     });
-    await db.ground.update({
-      where: { id: 1 },
-      data: {
-        settings: {
-          base: 150000,
-          advance: 30,
-          percent: true,
-          hold: 10,
-          window: 7,
-          length: 60,
-          closed: [],
-          rules: [{ on: "*", kind: "open", start: 600, end: 1200 }],
-          accounts: [
-            { method: "Bank", title: "Test", number: "PRIVATE_PAYOUT_ACCOUNT" },
-          ],
-          contact: "03001234567",
-          terms: { en: "Test policy", ur: "ٹیسٹ" },
-          gallery: [],
-        },
-      },
-    });
+    await db.ground.update({ where: { id: 1 }, data: { settings: {} } });
     const context = await browser.newContext({
       baseURL: process.env.AUTH_URL,
       viewport: { width: 360, height: 780 },
@@ -70,6 +50,54 @@ async function main() {
     page.on("response", (r) => {
       if (r.status() >= 500) errors.push("HTTP " + r.status());
     });
+    const owner = await browser.newPage({
+      baseURL: process.env.AUTH_URL,
+      viewport: { width: 360, height: 780 },
+    });
+    owner.setDefaultTimeout(12000);
+    await owner.goto("/admin");
+    await owner.locator("input[name=login]").fill("mobiletest");
+    await owner.locator("input[name=password]").fill(pass);
+    await owner.getByRole("button", { name: "Sign in" }).click();
+    await owner.getByRole("button", { name: "Settings" }).click();
+    await owner.getByText("+ Schedule rule").click();
+    await owner.getByText("+ Payment account").click();
+    for (const [name, value] of Object.entries({
+      base: "1500",
+      hold: "10",
+      window: "7",
+      advance: "450",
+      start0: "10:00",
+      end0: "20:00",
+      title0: "Test",
+      number0: "PRIVATE_PAYOUT_ACCOUNT",
+      contact: "03001234567",
+      termsen: "Test policy",
+      termsur: "ٹیسٹ",
+    })) {
+      await owner.locator("[name=" + name + "]").fill(value);
+    }
+    await owner.getByRole("button", { name: /Preview/ }).click();
+    await owner.getByRole("button", { name: "Save settings" }).click();
+    await expect(owner.getByText("Saved")).toBeVisible();
+    await owner.close();
+    assert.equal(
+      (await context.request.get("/api/admin?view=today")).status(),
+      401,
+    );
+    assert.equal(
+      (
+        await context.request.post("/api/holds", {
+          headers: { Origin: "https://example.org" },
+          data: {},
+        })
+      ).status(),
+      403,
+    );
+    assert.equal(
+      (await context.request.get("/api/availability?date=2026-02-30")).status(),
+      400,
+    );
     await page.goto("/");
     assert.ok(!(await page.content()).includes("PRIVATE_PAYOUT_ACCOUNT"));
     await width();
@@ -106,6 +134,15 @@ async function main() {
     await file.setInputFiles("public/aqsa-192.png");
     await button("Submit proof").click();
     await expect(page.getByText("Payment under review")).toBeVisible();
+    const proof = await db.proof.findFirstOrThrow();
+    assert.equal(
+      (await context.request.get("/api/admin/proof/" + proof.id)).status(),
+      401,
+    );
+    assert.ok(
+      !(await page.content()).includes("PRIVATE_PAYOUT_ACCOUNT") ||
+        !(await page.getByText("PRIVATE_PAYOUT_ACCOUNT").count()),
+    );
     await width();
     await page.goto("/admin");
     await page.locator("input[name=login]").fill("mobiletest");

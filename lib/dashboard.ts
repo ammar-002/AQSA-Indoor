@@ -24,6 +24,10 @@ async function staffSlots(
 }
 export async function dashboard(user: Principal, params: URLSearchParams) {
   const actor = await staff(db, user);
+  const moving = z
+    .cuid()
+    .optional()
+    .parse(params.get("moving") ?? undefined);
   const { view, date, search, status, monthly, payment, page } = z
     .object({
       view: z.enum(["today", "calendar", "bookings", "reports", "settings"]),
@@ -47,7 +51,7 @@ export async function dashboard(user: Principal, params: URLSearchParams) {
     check(actor.owner, "denied", 403);
     return {
       ...base,
-      settings: p,
+      settings: p ?? null,
       staff: await db.staff.findMany({
         select: { id: true, login: true, active: true, owner: true },
       }),
@@ -56,7 +60,7 @@ export async function dashboard(user: Principal, params: URLSearchParams) {
   const from = midnight(monthly === "yes" ? date.slice(0, 7) + "-01" : date);
   const to =
     monthly === "yes"
-      ? midnight(shift(dateOf(from + 32 * day).slice(0, 7) + "-01", 0))
+      ? midnight(dateOf(from + 32 * day).slice(0, 7) + "-01")
       : from + day;
   const range = { gte: new Date(from), lt: new Date(to) };
   if (view === "reports") {
@@ -171,8 +175,6 @@ export async function dashboard(user: Principal, params: URLSearchParams) {
     bookings,
     groups,
     more: rows.length > 100,
-    slots: p
-      ? await staffSlots(date, p, now, params.get("moving") || undefined)
-      : [],
+    slots: p ? await staffSlots(date, p, now, moving) : [],
   };
 }

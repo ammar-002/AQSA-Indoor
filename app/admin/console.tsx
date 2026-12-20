@@ -244,6 +244,18 @@ function Console({ today }: { today: string }) {
                   )}
                 </p>
               )}
+              {view === "today" &&
+                data.bookings
+                  .filter(
+                    (b) => b.status === "confirmed" && b.start > Date.now(),
+                  )
+                  .slice(0, 1)
+                  .map((b) => (
+                    <a className="cta" href={"#" + b.id} key={b.id}>
+                      {t("Next arrival", "اگلی آمد")} · {b.name} ·{" "}
+                      {range(b.start, b.end)}
+                    </a>
+                  ))}
               {!data.bookings.length && (
                 <p>{t("No bookings found.", "کوئی بکنگ نہیں۔")}</p>
               )}
