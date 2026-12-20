@@ -1,0 +1,87 @@
+# Aqsa Indoor Games
+
+Mobile-first Next.js application for one shared indoor ground. Customers use a private link. Staff manage bookings at `/admin`. English and Urdu share the same schedule. Operations use Asia/Karachi dates and UTC instants. Amounts are integer paisa.
+
+## Local setup
+
+Use Node.js 24, npm, MySQL 8.4 with InnoDB and a database dedicated to this app. Install Chrome for browser tests. Run `npm ci` from the repository root. On Windows with PowerShell use `npm.cmd` and `npx.cmd` if local script execution is restricted.
+
+Create a private, untracked `.env` file in the repository root. The example below contains no working credentials.
+
+```dotenv
+DATABASE_URL=mysql://USER:PASSWORD@127.0.0.1:3306/indoor?connection_limit=6&pool_timeout=10
+AUTH_URL=http://localhost:3000
+AUTH_SECRET=
+PROOF_DIR=
+```
+
+- URL-encode the database username and password. Use a separate database user per environment. Size the connection pool across all workers to stay under the database limit.
+- Generate a fresh AUTH_SECRET for each environment using `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`. Keep it stable between releases.
+- Set PROOF_DIR to an absolute, durable private path outside any web root. Restrict permissions to the application account. Use forward slashes for Windows paths.
+- Match AUTH_URL to the browser origin exactly. The application checks this on writes.
+- Store production values in server environment variables. Keep all credentials and private files out of Git.
+
+```sh
+npx prisma generate
+npx prisma migrate deploy
+npm run dev
+```
+
+Supply OWNER_LOGIN and OWNER_PASSWORD through a private process environment and run `npm run owner` once. Remove both variables afterward. The bootstrap script requires an empty staff table. Use 3–50 letters, digits, periods, underscores or hyphens for the login. The password must be at least 12 characters and at most 72 UTF-8 bytes. Use a password manager.
+
+Open [Staff](http://localhost:3000/admin). In Settings enter real opening rules, breaks, rates, booking window, advance policy, hold time, WhatsApp contact and cancellation terms. Use the date picker to preview before saving. Add enabled transfer accounts and approved gallery URLs when ready. A blank venue or no payment accounts keeps online booking closed. A zero rate closes that interval. Opening rules that end at or before their start continue into the next day. Specific dates take priority. Avoid overlapping rules of the same priority.
+
+## Operating the venue
+
+- Today lists payment reviews and arrivals. Add a booking or block a time there. A manager can record a walk-in with the required advance. Only an owner can waive it with a reason.
+- Check the actual bank or wallet transaction before approval. An uploaded image alone never creates revenue. A rejected proof releases the time. Correction starts a fresh timer.
+- Verify customer identity before replacing a tracking link. The old link becomes invalid. Review the WhatsApp draft and tap Send yourself.
+- Calendar supports weekly groups. Preview all dates, exclude conflicts explicitly and confirm the total. For extensions, start after the last reserved date. Revising future dates replaces unpaid future visits. Resolve affected payments before replacing a paid schedule. Monthly receipts allocate oldest first within the local start month.
+- Reports separate receipt dates from play dates. Method filters apply to receipts. Negative entries include refunds and corrections. Reversals create linked entries. Resolve cancellation credits manually.
+- Owner controls staff access, reports, refunds, reversals and settings. Disable a login to invalidate its sessions. Use separate individual accounts.
+- Install from the browser menu on Android or Share → Add to Home Screen on iOS over HTTPS. The installed start page is Today. Offline writes are disabled. Only icons and the reconnect page are cached by the service worker.
+
+## Verification
+
+Use a disposable, empty database named `indoor_test` on `127.0.0.1` only. Set DATABASE_URL to that database, PROOF_DIR to a separate test directory and AUTH_URL to `http://localhost:3000`. Apply migrations and leave the staff table empty. The tests create and remove records. Never run against a shared database. Run suites sequentially with no other clients writing.
+
+```powershell
+$env:RUN_DB_TESTS = "yes"
+npm.cmd run check
+npm.cmd test
+npm.cmd run build
+npm.cmd start
+```
+
+In a second terminal in the same directory, set the same RUN_DB_TESTS flag and run `npm run mobile`. Stop the server after the test. Unset the flag and restore your normal environment before using the app. Run `npm audit` with registry access. The lockfile pins overrides for two Prisma tooling dependencies. Check migration status, generation, build and tests when updating them.
+
+The automated tests cover calendar rules, two-client MySQL contention, payment and access invariants, and a 360px Chrome journey. Before launch also exercise real Android and iOS installation, assistive technology, Urdu copy, payment reconciliation, simultaneous traffic, restore and redeployment.
+
+## Organization
+
+| Location | Responsibility |
+| --- | --- |
+| app, app/admin | Server page entry points, client forms, common controls and bilingual labels |
+| app/api | Node route handlers, session checks, bounded request parsing and private responses |
+| lib/calendar.ts, lib/input.ts | Scheduling, pricing, quotes and input schemas |
+| lib/db.ts, lib/reserve.ts, lib/admin.ts | Ground locking, holds, idempotency, workflow transitions and allocations |
+| lib/dashboard.ts, lib/public.ts | Staff queries, reporting and public projections |
+| lib/proofs.ts, auth.ts | Private image processing and Auth.js credentials |
+| prisma | MySQL schema and ordered migrations |
+| public, scripts, tests | Install assets, bootstrap and automated checks |
+
+All writers affecting the shared ground acquire the permanent Ground row in a read-committed Prisma transaction. Keep this row in place. Readers compute expiry at request time. A rolling availability view can be stale, so the transaction rechecks prices and every interval. Keep file processing and external services outside this lock.
+
+## Hostinger handover
+
+This repository contains local code and deployment instructions. The subscription and production environment have not been verified.
+
+1. In hPanel confirm Node.js web app support for the pinned runtime, Next.js server deployment, a separate MySQL database, HTTPS, build resources and upload size limits. Use a staging app and a dedicated staging database. Keep unrelated client databases isolated.
+2. Confirm durable private storage and tested backups across deploys. All application instances need access to the same files. If the host provides only temporary storage, arrange approved persistent storage before accepting payments. The current adapter requires a filesystem.
+3. Set server variables, HTTPS AUTH_URL and an exclusive PROOF_DIR. Configure trusted reverse proxy hosts, request limits, abuse protection and TLS. Disable caching and redact tracking paths, payment data, authorization headers and cookies in proxy logs and analytics. Limit public request rates at the edge, including attempts with rotating phone numbers.
+4. Back up database and proofs together. Install with `npm ci`, build with `npm run build`, and run `npx prisma migrate deploy` once from an authorized environment. Use the web app runtime with `npm start` and the provider-assigned PORT. The app needs a Node server. Do not use static export.
+5. Bootstrap the first owner privately, load approved venue information, and walk through a reservation and staff verification on real devices. Check expiry, contention, access denial and a failed upload. Redeploy staging and verify the same private proof is still readable only by staff. Test restoring the matching database and proof backup.
+6. Keep a known-good compatible build for rollback. Monitor database wait times, pool saturation, error counts, free storage and backup age. Verify expected traffic with load tests before production. The single-ground lock serializes competing writes.
+7. Automatic proof deletion is disabled pending owner approval. Agree access, retention, backup expiry and manual deletion procedures before launch.
+
+See [the product requirements](PRD.md) for the full acceptance checklist.
