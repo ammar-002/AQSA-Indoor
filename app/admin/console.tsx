@@ -1,0 +1,637 @@
+"use client";
+import { useState, useEffect } from "react";
+import { signIn, signOut } from "next-auth/react";
+import { dateOf, type Slot } from "@/lib/calendar";
+import {
+  Button,
+  ErrorText,
+  GuestFields,
+  Label,
+  Slots,
+  cash,
+  range,
+  useLive,
+  useSubmit,
+  useText,
+  wa,
+} from "../ui";
+import {
+  type Run,
+  type Daily,
+  type Setup,
+  type Report,
+  type Visit,
+  Money,
+  Methods,
+  fields,
+  paisa,
+  Reason,
+} from "./shared";
+import { Configuration, Recurring } from "./settings";
+function Login() {
+  const { t } = useText(),
+    [error, fail] = useState(false);
+  return (
+    <form
+      className="panel max-w-md mx-auto"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        try {
+          const result = await signIn("credentials", {
+            ...fields(e.currentTarget),
+            redirect: false,
+          });
+          if (result?.ok && !result.error) location.reload();
+          else fail(true);
+        } catch {
+          fail(true);
+        }
+      }}
+    >
+      <h2>{t("Staff sign in", "عملے کا لاگ ان")}</h2>
+      <label>
+        {t("Username", "صارف کا نام")}
+        <input name="login" required autoComplete="username" />
+      </label>
+      <label>
+        {t("Password", "پاس ورڈ")}
+        <input
+          name="password"
+          type="password"
+          required
+          autoComplete="current-password"
+        />
+      </label>
+      {error && (
+        <p role="alert">
+          {t(
+            "Check your details or try later.",
+            "تفصیلات چیک کریں یا بعد میں کوشش کریں۔",
+          )}
+        </p>
+      )}
+      <Button primary>{t("Sign in", "لاگ ان")}</Button>
+    </form>
+  );
+}
+export function Admin({ signed, today }: { signed: boolean; today: string }) {
+  useEffect(() => {
+    if ("serviceWorker" in navigator)
+      navigator.serviceWorker
+        .register("/sw.js", { scope: "/admin" })
+        .catch(() => console.warn("Installation unavailable"));
+  }, []);
+  return signed ? <Console today={today} /> : <Login />;
+}
+function Console({ today }: { today: string }) {
+  const { t } = useText(),
+    [view, viewAs] = useState("today"),
+    [date, pick] = useState(today),
+    [filter, setFilter] = useState(""),
+    [page, setPage] = useState(0);
+  const [moving, move] = useState<Visit>(),
+    [notice, tell] = useState("");
+  const { data, error, reload } = useLive<Daily | Setup | Report>(
+    "admin?view=" + view + "&date=" + date + "&page=" + page + filter,
+  );
+  const submit = useSubmit();
+  const run: Run = (action, body, done) => {
+    tell("");
+    submit.send("admin", { ...body, action }, (result) => {
+      if (!action.startsWith("preview")) {
+        tell(t("Saved", "محفوظ ہو گیا"));
+        reload();
+      }
+      done?.(result as Parameters<NonNullable<typeof done>>[0]);
+    });
+  };
+  const tabs = [
+    ["today", t("Today", "آج")],
+    ["calendar", t("Calendar", "کیلنڈر")],
+    ["bookings", t("Bookings", "بکنگ")],
+    ["reports", t("Reports", "رپورٹس")],
+    ["settings", t("Settings", "ترتیبات")],
+  ];
+  const go = (v: string) => {
+    viewAs(v);
+    pick(today);
+    setPage(0);
+    setFilter("");
+    move(undefined);
+    tell("");
+  };
+  if (error === "login") return <Login />;
+  return (
+    <>
+      <div className="row">
+        <h2>{tabs.find((a) => a[0] === view)?.[1]}</h2>
+        <button onClick={() => signOut()}>{t("Sign out", "لاگ آؤٹ")}</button>
+      </div>
+      <nav>
+        {tabs.map(([v, title]) => (
+          <button key={v} aria-pressed={view === v} onClick={() => go(v)}>
+            {title}
+          </button>
+        ))}
+      </nav>
+      {view !== "today" && (
+        <label>
+          {t("Date", "تاریخ")}
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => {
+              if (e.target.value) {
+                pick(e.target.value);
+                setPage(0);
+              }
+            }}
+          />
+        </label>
+      )}
+      {["bookings", "reports"].includes(view) && (
+        <form
+          key={view}
+          className="panel"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = fields(e.currentTarget);
+            const query = new URLSearchParams();
+            for (const [k, v] of Object.entries(f))
+              if (v) query.set(k === "method" ? "payment" : k, v);
+            setFilter("&" + query);
+            setPage(0);
+          }}
+        >
+          {view === "bookings" ? (
+            <>
+              <label>
+                {t("Name, phone or reference", "نام، فون یا حوالہ")}
+                <input name="search" />
+              </label>
+              <select aria-label={t("Status", "حالت")} name="status">
+                <option value="">{t("All statuses", "تمام حالات")}</option>
+                {[
+                  "held",
+                  "review",
+                  "confirmed",
+                  "correction",
+                  "cancelled",
+                  "completed",
+                  "rejected",
+                  "no-show",
+                  "block",
+                ].map((code) => (
+                  <option value={code} key={code}>
+                    <Label code={code} />
+                  </option>
+                ))}
+              </select>
+              <label className="row">
+                <input type="checkbox" name="all" value="yes" />
+                {t("All dates", "تمام تاریخیں")}
+              </label>
+            </>
+          ) : (
+            <>
+              <Methods filter />
+              <label className="row">
+                <input name="monthly" type="checkbox" value="yes" />
+                {t("Whole month", "پورا مہینہ")}
+              </label>
+            </>
+          )}
+          <button>{t("Apply", "لاگو کریں")}</button>
+        </form>
+      )}
+      <ErrorText error={error} />
+      <fieldset className="min-w-0" disabled={submit.busy}>
+        {data && "settings" in data && view === "settings" && (
+          <Configuration data={data} run={run} date={date} />
+        )}
+        {data && "totals" in data && view === "reports" && (
+          <Reports data={data} run={run} />
+        )}
+        {data &&
+          "bookings" in data &&
+          ["today", "calendar", "bookings"].includes(view) && (
+            <>
+              {view !== "bookings" && (
+                <>
+                  <Editor
+                    key={date + (moving?.id || "")}
+                    data={data}
+                    moving={moving}
+                    run={run}
+                    stop={() => move(undefined)}
+                  />
+                  {view === "calendar" && <Recurring run={run} date={date} />}
+                </>
+              )}
+              {!data.plan && (
+                <p>
+                  {t(
+                    "Owner setup required in Settings.",
+                    "ترتیبات میں مالک کی معلومات درکار ہیں۔",
+                  )}
+                </p>
+              )}
+              {!data.bookings.length && (
+                <p>{t("No bookings found.", "کوئی بکنگ نہیں۔")}</p>
+              )}
+              {[...data.bookings]
+                .sort(
+                  (a, b) =>
+                    Number(b.status === "review") -
+                    Number(a.status === "review"),
+                )
+                .map((b) => (
+                  <VisitCard
+                    key={b.id + b.updated}
+                    b={b}
+                    data={data}
+                    run={run}
+                    move={() => {
+                      go("calendar");
+                      pick(dateOf(b.start));
+                      move(b);
+                      window.scrollTo(0, 0);
+                    }}
+                  />
+                ))}
+              <div className="row">
+                {page > 0 && (
+                  <button onClick={() => setPage(page - 1)}>←</button>
+                )}
+                {data.more && (
+                  <button onClick={() => setPage(page + 1)}>→</button>
+                )}
+              </div>
+            </>
+          )}
+      </fieldset>
+      {(submit.error || notice || submit.busy) && (
+        <div className="stickybar" role="status">
+          <ErrorText error={submit.error} />
+          {submit.busy ? "…" : notice}
+        </div>
+      )}
+    </>
+  );
+}
+function Editor({
+  data,
+  moving,
+  run,
+  stop,
+}: {
+  data: Daily;
+  moving?: Visit;
+  run: Run;
+  stop: () => void;
+}) {
+  const { t, lang } = useText(),
+    [starts, set] = useState<number[]>([]),
+    [block, toggle] = useState(false);
+  const lines = data.slots.filter((s) => starts.includes(s.start)),
+    expected = lines.reduce((n, s) => n + s.price, 0);
+  const p = data.plan;
+  if (!p) return null;
+  const advance = p.percent
+    ? Math.round((expected * p.advance) / 100)
+    : Math.min(expected, p.advance);
+  return (
+    <details open={!!moving || undefined}>
+      <summary className="primary">
+        {moving
+          ? t("Move booking", "وقت بدلیں") + " " + moving.ref
+          : t("+ Add booking or block time", "بکنگ یا بند وقت شامل کریں")}
+      </summary>
+      <Slots slots={data.slots} chosen={starts} choose={set} />
+      {moving && <button onClick={stop}>{t("Stop moving", "واپس")}</button>}
+      {!!lines.length && (
+        <form
+          key={expected}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = fields(e.currentTarget),
+              choice = { starts, expected };
+            const done = () => {
+              set([]);
+              stop();
+            };
+            if (moving) {
+              if (
+                confirm(
+                  range(lines[0].start, lines.at(-1)!.end) +
+                    " · " +
+                    cash(expected - moving.total),
+                )
+              )
+                run("move", { id: moving.id, ...choice }, done);
+            } else if (block)
+              run("block", { ...choice, reason: f.reason }, done);
+            else
+              run(
+                "walk",
+                {
+                  ...choice,
+                  lang,
+                  ...f,
+                  amount: paisa(f.amount),
+                  reason: f.reason || undefined,
+                },
+                done,
+              );
+          }}
+        >
+          <h3>
+            {cash(expected)} · {t("Advance", "پیشگی")} {cash(advance)}
+          </h3>
+          {moving ? (
+            <p>
+              {t("Difference", "فرق")} {cash(expected - moving.total)}
+            </p>
+          ) : (
+            <>
+              <label className="row">
+                <input
+                  type="checkbox"
+                  checked={block}
+                  onChange={(e) => toggle(e.target.checked)}
+                />
+                {t("Block time", "وقت بند کریں")}
+              </label>
+              {block ? (
+                <Reason />
+              ) : (
+                <>
+                  <GuestFields />
+                  <Money value={advance} />
+                  <Methods />
+                  {data.actor.owner && <Reason optional />}
+                </>
+              )}
+            </>
+          )}
+          <Button primary>{t("Save", "محفوظ کریں")}</Button>
+        </form>
+      )}
+    </details>
+  );
+}
+function VisitCard({
+  b,
+  data,
+  run,
+  move,
+}: {
+  b: Visit;
+  data: Daily;
+  run: Run;
+  move: () => void;
+}) {
+  const { t } = useText(),
+    [message, set] = useState("");
+  const id = b.id,
+    due = b.total - b.paid,
+    review = b.status === "review",
+    active = b.status === "confirmed";
+  const group = data.groups.find((g) => g.id === b.series);
+  function reason(action: string) {
+    const reason = prompt(
+      b.ref +
+        " · " +
+        range(b.start, b.end) +
+        " · " +
+        t("Enter reason", "وجہ لکھیں"),
+    );
+    if (reason) run(action, { id, reason });
+  }
+  function payment(action: string, label: string, value: number) {
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = fields(e.currentTarget);
+          if (confirm(label + " · " + cash(paisa(f.amount)) + " · " + b.ref))
+            run(action, { id, method: f.method, amount: paisa(f.amount) });
+        }}
+      >
+        <Money value={value} />
+        <Methods cash={!review} />
+        <Button primary>{label}</Button>
+      </form>
+    );
+  }
+  if (b.status === "block")
+    return (
+      <article>
+        {range(b.start, b.end)} · {b.reason}{" "}
+        <button onClick={() => run("unblock", { id })}>
+          {t("Unblock", "کھولیں")}
+        </button>
+      </article>
+    );
+  return (
+    <article>
+      <div className="row">
+        <strong>
+          {b.name} · <bdi>{b.phone}</bdi>
+        </strong>
+        <span className="accent">
+          <Label code={b.status} />
+        </span>
+      </div>
+      <p dir="ltr">
+        {range(b.start, b.end)} · {b.ref}
+      </p>
+      {review && Date.now() - b.updated > 900000 && (
+        <p className="warn">{t("Review overdue", "فوری جانچ کریں")}</p>
+      )}
+      {(review || active) &&
+        b.start > Date.now() &&
+        b.start - Date.now() < 3600000 && (
+          <p className="warn">
+            {t("Starts within an hour", "ایک گھنٹے میں شروع")}
+          </p>
+        )}
+      <p>
+        {cash(b.total)} · {t("Paid", "ادا شدہ")} {cash(b.paid)} ·{" "}
+        {t("Due", "بقایا")}{" "}
+        {cash(b.status === "cancelled" ? 0 : Math.max(0, due))}
+      </p>
+      {(due < 0 || (b.status === "cancelled" && b.paid > 0)) && (
+        <p className="warn">{t("Settlement required", "حساب درکار ہے")}</p>
+      )}
+      {b.reason && <p>{b.reason}</p>}
+      {review && (
+        <>
+          <a
+            href={"/api/admin/proof/" + b.proof}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <img
+              className="max-h-80"
+              alt={t("Proof", "ثبوت")}
+              src={"/api/admin/proof/" + b.proof}
+            />
+          </a>
+          <h3>
+            {t("Expected advance", "پیشگی رقم")} {cash(b.advance)}
+          </h3>
+          {payment(
+            "approve",
+            t("Verify receipt & confirm", "وصولی کی تصدیق کریں"),
+            b.advance,
+          )}
+          <div className="row my-3">
+            <button onClick={() => reason("correction")}>
+              {t("Request correction", "درست ثبوت مانگیں")}
+            </button>
+            <button onClick={() => reason("reject")}>
+              {t("Reject", "مسترد")}
+            </button>
+          </div>
+        </>
+      )}
+      {["confirmed", "completed", "no-show"].includes(b.status) && due > 0 && (
+        <details>
+          <summary>{t("Collect payment", "رقم وصول کریں")}</summary>
+          {payment("collect", t("Collect", "وصول کریں"), due)}
+        </details>
+      )}
+      {group?.monthly && (
+        <details>
+          <summary>
+            {t("Monthly receipt", "ماہانہ ادائیگی")} {b.month}
+          </summary>
+          {payment(
+            "monthly",
+            t("Allocate oldest first", "پہلے پرانی رقم ادا کریں"),
+            0,
+          )}
+        </details>
+      )}
+      {data.actor.owner && b.paid > 0 && (
+        <details>
+          <summary>{t("Refund", "رقم واپس کریں")}</summary>
+          {payment("refund", t("Record refund", "واپسی درج کریں"), b.paid)}
+        </details>
+      )}
+      <div className="row">
+        {active && b.start > Date.now() && (
+          <button onClick={move}>{t("Move", "بدلیں")}</button>
+        )}
+        {active &&
+          b.end <= Date.now() &&
+          ["completed", "no-show"].map((action) => (
+            <button key={action} onClick={() => run(action, { id })}>
+              <Label code={action} />
+            </button>
+          ))}
+        {["confirmed", "review", "held", "correction"].includes(b.status) && (
+          <button onClick={() => reason("cancel")}>
+            {t("Cancel booking", "منسوخ کریں")}
+          </button>
+        )}
+        <button
+          onClick={() => {
+            if (
+              confirm(
+                t(
+                  "Verified identity? This replaces the previous private link.",
+                  "شناخت چیک کی؟ پرانا لنک ختم ہو جائے گا۔",
+                ),
+              )
+            )
+              run("replace", { id }, (r) =>
+                set(
+                  wa(
+                    b.phone,
+                    [
+                      b.lang === "ur"
+                        ? "اقصیٰ انڈور گیمز، بکنگ کی تازہ معلومات"
+                        : "Aqsa Indoor Games booking update",
+                      b.ref,
+                      range(b.start, b.end),
+                      b.lang === "ur"
+                        ? (
+                            {
+                              confirmed: "تصدیق",
+                              correction: "درست ثبوت بھیجیں",
+                              cancelled: "منسوخ",
+                            } as Record<string, string>
+                          )[b.status] || "تفصیل دیکھیں"
+                        : b.status,
+                      b.reason,
+                      location.origin + r.link,
+                    ].join("\n"),
+                  ),
+                ),
+              );
+          }}
+        >
+          WhatsApp
+        </button>
+        {message && (
+          <a className="cta primary" href={message}>
+            {t("Open message", "پیغام کھولیں")}
+          </a>
+        )}
+      </div>
+      {group && <Recurring date={dateOf(b.start)} run={run} group={group} />}
+    </article>
+  );
+}
+function Reports({ data, run }: { data: Report; run: Run }) {
+  const { t } = useText();
+  const labels = [
+    t("Gross received", "کل وصولی"),
+    t("Refunds / negative entries", "واپسی"),
+    t("Net collected", "خالص وصولی"),
+    t("Play value", "بکنگ کی مالیت"),
+    t("Outstanding", "بقایا"),
+    t("Credit", "کریڈٹ"),
+  ];
+  return (
+    <>
+      <div className="grid gap-2 grid-cols-2 md:grid-cols-3">
+        {Object.values(data.totals).map((n, i) => (
+          <article key={i}>
+            <small>{labels[i]}</small>
+            <h3>{cash(n)}</h3>
+          </article>
+        ))}
+      </div>
+      {data.receipts.map((r) => (
+        <article key={r.id}>
+          <strong>
+            {cash(r.amount)} · {r.method}
+          </strong>
+          <p>
+            {new Date(r.received).toLocaleString("en-GB", {
+              timeZone: "Asia/Karachi",
+            })}
+          </p>
+          {r.allocations.map((a) => (
+            <p key={a.booking.ref}>
+              {a.booking.ref} · {cash(a.amount)}
+            </p>
+          ))}
+          {!r.reversal && (
+            <button
+              onClick={() => {
+                const reason = prompt(t("Reason for reversal", "واپسی کی وجہ"));
+                if (reason) run("reverse", { id: r.id, reason });
+              }}
+            >
+              {t("Reverse entry", "اندراج واپس کریں")}
+            </button>
+          )}
+        </article>
+      ))}
+    </>
+  );
+}
