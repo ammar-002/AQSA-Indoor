@@ -601,7 +601,9 @@ function VisitCard({
                             } as Record<string, string>
                           )[b.status] || "تفصیل دیکھیں"
                         : b.status,
-                      b.reason,
+                      ["correction", "cancelled", "rejected"].includes(b.status)
+                        ? b.reason
+                        : "",
                       location.origin + r.link,
                     ].join("\n"),
                   ),

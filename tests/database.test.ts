@@ -247,6 +247,55 @@ test("MySQL reservation lifecycle", async (t) => {
     where: { status: "block" },
   });
   await act("unblock", { id: block.id });
+  const rejected = guest();
+  const rejectHold = await reserve(rejected);
+  await attach(rejectHold.id, token(rejected.key), request(file));
+  await act("reject", { id: rejectHold.id, reason: "Invalid receipt" });
+  assert.equal((await track(token(rejected.key))).status, "rejected");
+  const rejectedProof = await db.proof.findFirstOrThrow({
+    where: { bookingId: rejectHold.id },
+  });
+  await unlink(join(process.env.PROOF_DIR!, rejectedProof.id + ".webp"));
+  const waived = {
+    ...walk,
+    key: randomUUID(),
+    starts: rejected.starts,
+    amount: 0,
+    reason: "Approved exception",
+  };
+  await assert.rejects(execute(admin, waived));
+  const waiver = (await execute(boss, waived)) as { id: string };
+  const privateLink = (await act("replace", { id: waiver.id })) as {
+    link: string;
+  };
+  assert.equal((await track(privateLink.link.split("/").pop()!)).reason, "");
+  await assert.rejects(act("completed", { id: waiver.id }));
+  const visitors = await db.booking.findMany({ where: { source: "walk" } });
+  for (const [i, visitor] of visitors.entries()) {
+    await db.booking.update({
+      where: { id: visitor.id },
+      data: {
+        start: new Date(Date.now() - 7200000),
+        end: new Date(Date.now() - 3600000),
+      },
+    });
+    const status = i ? "no-show" : "completed";
+    await act(status, { id: visitor.id });
+    await assert.rejects(act(status, { id: visitor.id }));
+  }
+  const newLogin = {
+    action: "staff",
+    login: "newuser",
+    password: randomUUID(),
+    owner: false,
+    key: randomUUID(),
+  };
+  await assert.rejects(execute(admin, newLogin));
+  await execute(boss, newLogin);
+  const newStaff = await db.staff.findUniqueOrThrow({
+    where: { login: "newuser" },
+  });
+  assert.notEqual(newStaff.password, newLogin.password);
   const closing = {
     action: "settings",
     settings: { ...p, closed: [from], base: p.base + 100 },

@@ -124,7 +124,9 @@ export async function track(secret: string) {
     total,
     advance,
     deadline: +deadline,
-    reason,
+    reason: ["correction", "cancelled", "rejected"].includes(b.status)
+      ? reason
+      : "",
     status: live(b),
     paid: paid(b),
     accounts: ["held", "correction"].includes(live(b))

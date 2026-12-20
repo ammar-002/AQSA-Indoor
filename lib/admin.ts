@@ -314,7 +314,7 @@ export async function execute(user: Principal, data: unknown) {
         check(status !== "block");
         await tx.booking.update({
           where: { id: b.id },
-          data: { digest: hash(token(key)) },
+          data: { digest: hash(token(key)), updated: b.updated },
         });
         return { ...(await save(b.id)), link: "/track/" + token(key) };
       case "completed":

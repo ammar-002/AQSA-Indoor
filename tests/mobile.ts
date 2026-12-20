@@ -156,6 +156,38 @@ async function main() {
     await expect(page.getByText("Saved")).toBeVisible();
     await button("Calendar").click();
     await expect(page.getByText("Weekly group")).toBeVisible();
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("date=" + tomorrow)),
+      page.getByLabel("Date", { exact: true }).fill(tomorrow),
+    ]);
+    await expect(page.getByText(/Mobile guest/)).toBeVisible();
+    await Promise.all([
+      page.waitForResponse(
+        (r) =>
+          r.url().includes("view=calendar") && r.request().method() === "GET",
+      ),
+      button("WhatsApp").click(),
+    ]);
+    const draft = page.getByRole("link", { name: "Open message" });
+    await expect(draft).toBeVisible();
+    const target = new URL((await draft.getAttribute("href"))!);
+    assert.equal(target.host, "wa.me");
+    assert.equal(target.pathname, "/923001234567");
+    assert.ok(target.searchParams.get("text")?.includes("/track/"));
+    await page.getByText("Add booking or block time").click();
+    await page
+      .locator("button.slot")
+      .filter({ hasText: "Available" })
+      .first()
+      .click();
+    await page
+      .getByRole("textbox", { name: "Name", exact: true })
+      .fill("Phone booking");
+    await page
+      .getByRole("textbox", { name: "WhatsApp number" })
+      .fill("+923009876543");
+    await button("Save").click();
+    await expect(page.getByText(/Phone booking/)).toBeVisible();
     await button("Reports").click();
     await expect(page.getByText("Gross received")).toBeVisible();
     await button("Settings").click();
