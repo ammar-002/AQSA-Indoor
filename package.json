@@ -29,11 +29,16 @@
     "build": "prisma generate && next build --webpack",
     "start": "next start",
     "dev": "next dev --webpack",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "tsx --env-file=.env --test tests/*.test.ts",
     "check": "tsc --noEmit",
-    "owner": "tsx --env-file=.env scripts/owner.ts"
+    "owner": "tsx --env-file=.env scripts/owner.ts",
+    "mobile": "tsx --env-file=.env tests/mobile.ts"
   },
   "engines": {
     "node": "24.x"
+  },
+  "overrides": {
+    "effect": "3.22.6",
+    "deepmerge-ts": "8.0.3"
   }
 }
