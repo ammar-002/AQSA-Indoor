@@ -124,7 +124,9 @@ export async function track(secret: string) {
     reason,
     status: live(b),
     paid: paid(b),
-    accounts: p?.accounts,
+    accounts: ["held", "correction"].includes(live(b))
+      ? p?.accounts
+      : undefined,
     contact: p?.contact,
   };
 }

@@ -103,7 +103,7 @@ export function slots(
   }
   return result.sort((a, b) => a.start - b.start);
 }
-export function quote(lines: Slot[], p: Plan) {
+export function quote(lines: Slot[], p: Pick<Plan, "percent" | "advance">) {
   if (
     !lines.length ||
     lines.some(

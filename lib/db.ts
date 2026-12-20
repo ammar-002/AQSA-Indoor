@@ -65,26 +65,29 @@ export async function calendar(
   online = true,
   ignore?: string,
 ) {
+  const busy = await busyPeriods(tx, d, 2, ignore);
+  return slots(d, p, busy, now, online);
+}
+export async function busyPeriods(
+  tx: Tx,
+  d: string,
+  days: number,
+  ignore?: string,
+) {
   const from = midnight(d);
   const rows = await tx.booking.findMany({
     where: {
       id: { not: ignore },
       status: { in: ["confirmed", "review", "held", "correction", "block"] },
-      start: { lt: new Date(from + 2 * day) },
+      start: { gte: new Date(from - day), lt: new Date(from + days * day) },
       end: { gt: new Date(from) },
     },
     select: { start: true, end: true, deadline: true, status: true },
   });
-  return slots(
-    d,
-    p,
-    rows.map((b) => ({
-      ...b,
-      start: +b.start,
-      end: +b.end,
-      deadline: +b.deadline,
-    })),
-    now,
-    online,
-  );
+  return rows.map((b) => ({
+    ...b,
+    start: +b.start,
+    end: +b.end,
+    deadline: +b.deadline,
+  }));
 }

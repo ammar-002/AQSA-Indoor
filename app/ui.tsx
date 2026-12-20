@@ -192,7 +192,8 @@ export async function api<T>(
   return data;
 }
 export function useLive<T>(path: string, initial?: T) {
-  const [data, set] = useState(initial),
+  const [source, sourceIs] = useState(path),
+    [data, set] = useState(initial),
     [error, fail] = useState(""),
     [rev, refresh] = useState(0);
   useEffect(() => {
@@ -203,6 +204,7 @@ export function useLive<T>(path: string, initial?: T) {
       api<T>(path)
         .then((v) => {
           if (active && id === seq) {
+            sourceIs(path);
             set(v);
             fail("");
           }
@@ -225,7 +227,11 @@ export function useLive<T>(path: string, initial?: T) {
       window.removeEventListener("online", load);
     };
   }, [path, rev]);
-  return { data, error, reload: () => refresh((v) => v + 1) };
+  return {
+    data: source === path ? data : undefined,
+    error,
+    reload: () => refresh((v) => v + 1),
+  };
 }
 export function useSubmit() {
   const key = useRef({ input: "", key: "" }),

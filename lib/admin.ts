@@ -1,4 +1,4 @@
-﻿import bcrypt from "bcryptjs";
+import bcrypt from "bcryptjs";
 import {
   calendar,
   check,
@@ -16,7 +16,7 @@ import { identity, live, paid, select, snapshot } from "./reserve";
 export type Principal = { id: string; version: number };
 export async function staff(tx: Tx, user: Principal) {
   const actor = await tx.staff.findFirst({
-    where: { ...user, active: true },
+    where: { id: user.id, version: user.version, active: true },
     select: { id: true, owner: true, login: true },
   });
   check(actor, "login", 401);
@@ -63,7 +63,10 @@ async function repeat(tx: Tx, c: Repeat, p: Settings, now: number) {
       data: { status: "cancelled", reason: "Schedule revised", series: null },
     });
   }
-  const rows = [],
+  const rows: Array<
+      ReturnType<typeof snapshot> &
+        ReturnType<typeof identity> & { status: string }
+    > = [],
     dates = [];
   let total = 0;
   for (let d = c.from; d <= c.to; d = shift(d, 1)) {
@@ -78,7 +81,12 @@ async function repeat(tx: Tx, c: Repeat, p: Settings, now: number) {
       throw e;
     });
     const q = quote(lines, p);
-    if (!q || q.start <= now) {
+    if (
+      !q ||
+      q.start <= now ||
+      q.end - q.start > day ||
+      (rows.length > 0 && +rows[rows.length - 1].end > q.start)
+    ) {
       dates.push({ date: d, total: null });
       continue;
     }
@@ -205,7 +213,18 @@ export async function execute(user: Principal, data: unknown) {
         where: { id: c.id },
         include: { allocations: true },
       });
-      check(r && !r.reversal);
+      check(
+        r &&
+          !r.reversal &&
+          !(await tx.receipt.findUnique({ where: { reversal: c.id } })),
+      );
+      for (const a of r.allocations) {
+        const balance = await tx.allocation.aggregate({
+          where: { bookingId: a.bookingId },
+          _sum: { amount: true },
+        });
+        check((balance._sum.amount ?? 0) >= a.amount, "settle");
+      }
       await receipt(
         tx,
         r.method,

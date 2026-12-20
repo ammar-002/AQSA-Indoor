@@ -20,7 +20,23 @@ import {
   api,
 } from "./ui";
 type Availability = Awaited<ReturnType<typeof schedule>>;
-type Props = { p?: Settings; initial: Availability; date: string };
+type Props = {
+  p?: Pick<
+    Settings,
+    | "address"
+    | "contact"
+    | "gallery"
+    | "facilities"
+    | "hours"
+    | "map"
+    | "window"
+    | "advance"
+    | "percent"
+    | "terms"
+  > & { enabled: boolean };
+  initial: Availability;
+  date: string;
+};
 export function Home({ p, date, initial }: Props) {
   const { t, lang } = useText();
   const { data } = useLive("availability?date=" + date, initial);
@@ -56,7 +72,7 @@ export function Home({ p, date, initial }: Props) {
         </div>
       ) : (
         <p>
-          {p?.accounts.length ? (
+          {p?.enabled ? (
             t("No more slots today", "آج کوئی وقت دستیاب نہیں")
           ) : (
             <Label code="setup" />
@@ -121,7 +137,7 @@ export function Book({ date, initial, p }: Props) {
     if (initial.slots.some((s) => s.start === start && s.state === "available"))
       choose([start]);
   }, []);
-  if (!p?.accounts.length)
+  if (!p?.enabled)
     return (
       <article>
         <Label code="setup" />
