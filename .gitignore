@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.env*
+*.zip
+mysql*/
+.private/
+*.tsbuildinfo
+test-results/
+next-env.d.ts
+
