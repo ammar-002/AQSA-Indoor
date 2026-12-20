@@ -1,0 +1,96 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "mysql"
+ url = env("DATABASE_URL")
+}
+model Ground {
+ id Int @id
+ settings Json
+}
+model Staff {
+ id String @id @default(cuid())
+ login String @unique
+ password String
+ owner Boolean @default(false)
+ active Boolean @default(true)
+ version Int @default(1)
+}
+model Booking {
+ id String @id @default(cuid())
+ ref String @unique
+ digest String? @unique
+ name String
+ phone String
+ lang String
+ status String
+ start DateTime
+ end DateTime
+ deadline DateTime
+ updated DateTime @updatedAt
+ lines Json
+ total Int
+ advance Int
+ policy Json
+ source String
+ reason String @default("")
+ series String?
+ month String
+ proofs Proof[]
+ allocations Allocation[]
+ @@index([start,end])
+ @@index([status,start])
+ @@index([phone])
+ @@index([name])
+ @@unique([series,start])
+ @@index([series,month])
+}
+model Proof {
+ id String @id @default(cuid())
+ bookingId String
+ booking Booking @relation(fields:[bookingId],references:[id])
+ created DateTime @default(now())
+ state String @default("review")
+ reviewer String?
+ reason String?
+ @@index([bookingId,created])
+}
+model Series {
+ id String @id @default(cuid())
+ schedule Json
+ monthly Boolean
+}
+model Receipt {
+ id String @id @default(cuid())
+ received DateTime @default(now())
+ method String
+ amount Int
+ reversal String? @unique
+ allocations Allocation[]
+ @@index([received,method])
+}
+model Allocation {
+ receiptId String
+ receipt Receipt @relation(fields:[receiptId],references:[id])
+ bookingId String
+ booking Booking @relation(fields:[bookingId],references:[id])
+ amount Int
+ @@id([receiptId,bookingId])
+ @@index([bookingId])
+}
+model Audit {
+ key String @id
+ actor String
+ action String
+ fingerprint String
+ target String
+ created DateTime @default(now())
+ @@index([actor,created])
+}
+model Throttle {
+ id String @id
+ hits Int
+ expires DateTime
+ @@index([expires])
+}
