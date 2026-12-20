@@ -1,0 +1,146 @@
+import { db, check, settings, calendar } from "./db";
+import { staff, type Principal } from "./admin";
+import { dayInput, method } from "./input";
+import { dateOf, midnight, day, shift } from "./calendar";
+import { live, paid } from "./reserve";
+import { z } from "zod";
+export async function dashboard(user: Principal, params: URLSearchParams) {
+  const actor = await staff(db, user);
+  const { view, date, search, status, monthly, payment, page } = z
+    .object({
+      view: z.enum(["today", "calendar", "bookings", "reports", "settings"]),
+      date: dayInput,
+      search: z.string().trim().max(100).default(""),
+      status: z.string().max(15).default(""),
+      monthly: z.enum(["yes", "no"]).optional(),
+      payment: method.optional(),
+      page: z.coerce.number().int().min(0).max(10000).default(0),
+    })
+    .parse(Object.fromEntries(params));
+  const now = Date.now(),
+    p = await settings();
+  const base = {
+    actor,
+    plan: p
+      ? { length: p.length, advance: p.advance, percent: p.percent }
+      : null,
+  };
+  if (view === "settings") {
+    check(actor.owner, "denied", 403);
+    return {
+      ...base,
+      settings: p,
+      staff: await db.staff.findMany({
+        select: { id: true, login: true, active: true, owner: true },
+      }),
+    };
+  }
+  const from = midnight(monthly === "yes" ? date.slice(0, 7) + "-01" : date);
+  const to =
+    monthly === "yes"
+      ? midnight(shift(dateOf(from + 32 * day).slice(0, 7) + "-01", 0))
+      : from + day;
+  const range = { gte: new Date(from), lt: new Date(to) };
+  if (view === "reports") {
+    check(actor.owner, "denied", 403);
+    const [receipts, visits] = await Promise.all([
+      db.receipt.findMany({
+        where: { received: range, method: payment },
+        orderBy: { received: "desc" },
+        include: {
+          allocations: {
+            select: { amount: true, booking: { select: { ref: true } } },
+          },
+        },
+      }),
+      db.booking.findMany({
+        where: {
+          start: range,
+          status: { in: ["confirmed", "completed", "no-show", "cancelled"] },
+        },
+        select: {
+          status: true,
+          total: true,
+          allocations: { select: { amount: true } },
+        },
+      }),
+    ]);
+    const gross = receipts.reduce((n, r) => n + Math.max(0, r.amount), 0),
+      refunds = receipts.reduce((n, r) => n - Math.min(0, r.amount), 0);
+    const totals = visits.reduce(
+      (a, b) => {
+        const value = b.status === "cancelled" ? 0 : b.total;
+        a.value += value;
+        a.outstanding += Math.max(0, value - paid(b));
+        a.credit += Math.max(0, paid(b) - value);
+        return a;
+      },
+      {
+        gross,
+        refunds,
+        net: gross - refunds,
+        value: 0,
+        outstanding: 0,
+        credit: 0,
+      },
+    );
+    return { ...base, totals, receipts };
+  }
+  const all = view === "bookings" && (search || params.get("all") === "yes");
+  const rows = await db.booking.findMany({
+    where: {
+      ...(all
+        ? {}
+        : view === "today"
+          ? {
+              OR: [
+                { status: "review" },
+                { start: { lt: range.lt }, end: { gt: range.gte } },
+              ],
+            }
+          : { start: { lt: range.lt }, end: { gt: range.gte } }),
+      ...(search
+        ? {
+            OR: [
+              { name: { contains: search } },
+              { phone: { contains: search.replace(/^0/, "+92") } },
+              { ref: { startsWith: search } },
+            ],
+          }
+        : {}),
+      ...(status ? { status } : {}),
+    },
+    include: {
+      allocations: { select: { amount: true } },
+      proofs: { orderBy: { created: "desc" }, take: 1, select: { id: true } },
+    },
+    orderBy: { start: all ? "desc" : "asc" },
+    take: 101,
+    skip: page * 100,
+  });
+  const bookings = rows
+    .slice(0, 100)
+    .map(({ digest, allocations, policy, lines, proofs, ...b }) => ({
+      ...b,
+      start: +b.start,
+      end: +b.end,
+      updated: +b.updated,
+      status: live(b),
+      paid: paid({ allocations }),
+      proof: proofs[0]?.id,
+    }));
+  const groups = await db.series.findMany({
+    where: {
+      id: {
+        in: [...new Set(bookings.flatMap((b) => (b.series ? [b.series] : [])))],
+      },
+    },
+  });
+  return {
+    ...base,
+    bookings,
+    groups,
+    more: rows.length > 100,
+    slots: p ? await calendar(db, date, p, now, false) : [],
+  };
+}
