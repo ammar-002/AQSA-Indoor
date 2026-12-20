@@ -1,3 +1,9 @@
+import { execute } from "../lib/admin";
+import { dashboard } from "../lib/dashboard";
+import { attach, proofFile } from "../lib/proofs";
+import sharp from "sharp";
+import { unlink } from "node:fs/promises";
+import { join } from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -30,6 +36,8 @@ test("MySQL reservation lifecycle", async (t) => {
     0,
     "Use an empty isolated test database",
   );
+  for (const model of [db.staff, db.series, db.audit, db.receipt] as const)
+    assert.equal(await (model.count as () => Promise<number>)(), 0);
   const original = await db.ground.findUniqueOrThrow({ where: { id: 1 } });
   t.after(async () => {
     await db.$transaction([
@@ -39,6 +47,7 @@ test("MySQL reservation lifecycle", async (t) => {
       db.booking.deleteMany(),
       db.series.deleteMany(),
       db.audit.deleteMany(),
+      db.staff.deleteMany(),
       db.ground.update({
         where: { id: 1 },
         data: { settings: original.settings as object },
@@ -76,6 +85,123 @@ test("MySQL reservation lifecycle", async (t) => {
     tx.booking.update({ where: { id: b.id }, data: { deadline: new Date(0) } }),
   );
   assert.equal((await track(token(winner.key))).status, "expired");
-  await reserve(guest());
+  const second = guest(),
+    current = await reserve(second);
   assert.equal(await db.booking.count(), 2);
+  const owner = await db.staff.create({
+    data: { login: "owner", password: randomUUID(), owner: true },
+  });
+  const manager = await db.staff.create({
+    data: { login: "manager", password: randomUUID() },
+  });
+  const act = (action: string, body: object = {}, actor = manager) =>
+    execute(
+      { id: actor.id, version: 1 },
+      { key: randomUUID(), action, id: current.id, ...body },
+    );
+  await assert.rejects(act("refund", { amount: 1, method: "Bank" }));
+  const file = await sharp({
+    create: { width: 20, height: 20, channels: 3, background: "red" },
+  })
+    .png()
+    .toBuffer();
+  const request = (bytes: Buffer) =>
+    new Request("http://localhost", {
+      method: "POST",
+      body: new Uint8Array(bytes),
+    });
+  await assert.rejects(attach(b.id, token(winner.key), request(file)));
+  await assert.rejects(
+    attach(current.id, token(second.key), request(Buffer.from("bad"))),
+  );
+  const upload = () => attach(current.id, token(second.key), request(file));
+  await upload();
+  await db.booking.update({
+    where: { id: current.id },
+    data: { deadline: new Date(0) },
+  });
+  await assert.rejects(reserve(guest()));
+  assert.equal(await db.receipt.count(), 0);
+  await act("correction", { reason: "Unreadable" });
+  await upload();
+  const proofs = await db.proof.findMany();
+  for (const proof of proofs) {
+    assert.equal(
+      (await sharp(await proofFile(proof.id)).metadata()).format,
+      "webp",
+    );
+    await unlink(join(process.env.PROOF_DIR!, proof.id + ".webp"));
+  }
+  const pay = { key: randomUUID(), amount: 45000, method: "Bank" };
+  await assert.rejects(act("approve", { ...pay, amount: 100 }));
+  await act("approve", pay);
+  await act("approve", pay);
+  assert.equal(await db.receipt.count(), 1);
+  const cash = { key: randomUUID(), amount: 105000, method: "Cash" };
+  await act("collect", cash);
+  await act("collect", cash);
+  assert.equal((await track(token(second.key))).paid, p.base);
+  await assert.rejects(act("collect", { ...cash, key: randomUUID() }));
+  const admin = { id: manager.id, version: 1 };
+  await assert.rejects(
+    dashboard(
+      admin,
+      new URLSearchParams({ view: "reports", date: dateOf(start) }),
+    ),
+  );
+  const walk = {
+    ...guest(),
+    starts: [start],
+    action: "walk",
+    amount: 45000,
+    method: "Cash",
+  };
+  await execute(admin, walk);
+  await assert.rejects(act("move", { starts: [start], expected: p.base }));
+  assert.equal((await track(token(second.key))).start, start + 60 * minute);
+  await execute(admin, {
+    action: "block",
+    key: randomUUID(),
+    starts: [start + 120 * minute],
+    expected: p.base,
+    reason: "Maintenance",
+  });
+  await assert.rejects(reserve({ ...guest(), starts: [start + 120 * minute] }));
+  const from = dateOf(start);
+  const series = {
+    key: randomUUID(),
+    action: "series",
+    name: "Test",
+    phone: p.contact,
+    lang: "en",
+    from,
+    to: shift(from, 3),
+    time: 900,
+    count: 1,
+    exclude: [],
+    weekdays: [0, 1, 2, 3, 4, 5, 6],
+    monthly: true,
+    expected: 4 * p.base,
+  };
+  await execute(admin, series);
+  const visits = await db.booking.findMany({
+    where: { source: "series" },
+    orderBy: { start: "asc" },
+  });
+  assert.equal(visits.length, 4);
+  const month = visits.filter((v) => v.month === visits[0].month);
+  await act("monthly", {
+    id: visits[0].id,
+    amount: p.base * month.length,
+    method: "Cash",
+  });
+  assert.equal(await db.receipt.count(), 4);
+  await act("cancel", { id: visits[0].id, reason: "Test" });
+  assert.equal(await db.receipt.count(), 4);
+  await act(
+    "refund",
+    { id: visits[0].id, method: "Cash", amount: p.base },
+    owner,
+  );
+  assert.equal(await db.receipt.count(), 5);
 });
