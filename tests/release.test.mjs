@@ -1,4 +1,13 @@
 import test from "node:test";
+import {
+  mkdtempSync,
+  cpSync,
+  rmSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { approved } from "../scripts/approve-release.mjs";
 
 test("production requires the owner to dispatch the exact main revision", () => {
@@ -27,6 +36,27 @@ test("production requires the owner to dispatch the exact main revision", () => 
 import assert from "node:assert/strict";
 import { healthUrl, verify } from "../scripts/check-release.mjs";
 import revision from "../scripts/revision.cjs";
+
+test("release ID ignores checkout line endings but detects source and binary changes", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "indoor-release-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const path of revision.inputs) {
+    cpSync(path, join(root, path), { recursive: true });
+  }
+  const source = join(root, "auth.ts");
+  const text = readFileSync(source, "utf8").replaceAll("\r\n", "\n");
+  const expected = revision();
+  writeFileSync(source, text.replaceAll("\n", "\r\n"));
+  assert.equal(revision(root), expected);
+  writeFileSync(source, text + "// changed");
+  assert.notEqual(revision(root), expected);
+  writeFileSync(source, text);
+  const asset = join(root, "public", "aqsa-192.png");
+  writeFileSync(asset, Buffer.from([13, 10]));
+  const first = revision(root);
+  writeFileSync(asset, Buffer.from([10]));
+  assert.notEqual(revision(root), first);
+});
 
 test("only a bare HTTPS origin or the CI test app can be checked", () => {
   for (const value of [

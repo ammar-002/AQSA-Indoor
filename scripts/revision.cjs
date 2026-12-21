@@ -1,32 +1,41 @@
 const { createHash } = require("node:crypto");
 const { readFileSync, readdirSync, statSync } = require("node:fs");
+const { join } = require("node:path");
 
+const inputs = Object.freeze([
+  "app",
+  "lib",
+  "public",
+  "prisma",
+  "auth.ts",
+  "next.config.ts",
+  "postcss.config.mjs",
+  "tsconfig.json",
+  "package.json",
+  "package-lock.json",
+  "scripts/revision.cjs",
+]);
 // Hash only deployment inputs. Hostinger builds may have no .git directory.
-function revision() {
+function revision(root = process.cwd()) {
   const digest = createHash("sha256");
   function add(path) {
-    if (statSync(path).isDirectory()) {
-      for (const name of readdirSync(path).sort()) add(path + "/" + name);
+    const file = join(root, path);
+    if (statSync(file).isDirectory()) {
+      for (const name of readdirSync(file).sort()) add(path + "/" + name);
       return;
     }
-    const data = readFileSync(path);
+    // Windows archives and Linux checkouts can represent newlines differently.
+    const data =
+      /\.(?:tsx?|[cm]?js|json|css|svg|html|prisma|sql|toml|webmanifest)$/.test(
+        path,
+      )
+        ? Buffer.from(readFileSync(file, "utf8").replaceAll("\r\n", "\n"))
+        : readFileSync(file);
     digest.update(JSON.stringify([path, data.length])).update(data);
   }
-  for (const path of [
-    "app",
-    "lib",
-    "public",
-    "prisma",
-    "auth.ts",
-    "next.config.ts",
-    "postcss.config.mjs",
-    "tsconfig.json",
-    "package.json",
-    "package-lock.json",
-    "scripts/revision.cjs",
-  ])
-    add(path);
+  for (const path of inputs) add(path);
   return digest.digest("hex");
 }
 module.exports = revision;
+module.exports.inputs = inputs;
 if (require.main === module) console.log(revision());
