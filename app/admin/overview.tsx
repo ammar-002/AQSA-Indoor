@@ -4,6 +4,16 @@ import type { Daily } from "./shared";
 import { dateOf } from "@/lib/calendar";
 
 const icons: Record<string, string> = {
+  alert: "M12 8v5m0 3v.1M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20",
+  previous: "m15 6-6 6 6 6",
+  next: "m9 6 6 6-6 6",
+  hours: "M12 7v5l4 2M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20",
+  pricing: "M3 3h9l9 9-9 9-9-9ZM8 8h.1",
+  venue:
+    "M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
+  payments: "M3 5h18v14H3zM3 10h18M7 15h4",
+  staff:
+    "M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0Zm4-3a4 4 0 0 1 0 7m2 3q3 1 3 6",
   chevron: "m6 9 6 6 6-6",
   today: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   calendar: "M3 5h18v16H3zM3 10h18M7 3v4m10-4v4M8 15h3",
@@ -83,7 +93,7 @@ export function Overview({
           );
         })}
       </div>
-      {data.plan && (
+      {data.plan && (next || free.length > 0) && (
         <div className="arrival">
           <div>
             <small>{t("Next arrival", "اگلی آمد")}</small>

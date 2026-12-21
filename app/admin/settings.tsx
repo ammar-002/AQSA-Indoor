@@ -20,6 +20,7 @@ import {
 } from "../ui";
 import { shift, dateOf } from "@/lib/calendar";
 import { config, type Settings } from "@/lib/input";
+import { Icon } from "./overview";
 const at = (n: number) =>
   String(Math.floor(n / 60) % 24).padStart(2, "0") +
   ":" +
@@ -46,12 +47,14 @@ function Rows<T>({
   items,
   blank,
   options = [],
+  hint,
   invalidate,
   title,
   render,
 }: {
   items: T[];
   blank: T;
+  hint?: (items: T[]) => React.ReactNode;
   options?: { label: string; value: T }[];
   invalidate: () => void;
   title: string;
@@ -63,7 +66,7 @@ function Rows<T>({
   const { t } = useText();
   return (
     <>
-      <h3>{title}</h3>
+      {hint?.(rows.map((row) => row.v))}
       {rows.map(({ v, id }, i) => (
         <article className="settings-row" key={id}>
           {render(v, i)}
@@ -102,29 +105,32 @@ function ScheduleRule({
   index: i,
 }: {
   rule: Settings["rules"][number];
-  index: number;
+  index: string;
 }) {
   const { t } = useText(),
     days = useDays();
-  const [kind, setKind] = useState<string>(r.kind);
+  const kind = r.kind;
+  const [specific, setSpecific] = useState(r.on.length === 10);
+  const [allDay, setAllDay] = useState(r.start === 0 && r.end === 1440);
+  const [start, setStart] = useState(r.end ? at(r.start) : "");
+  const [end, setEnd] = useState(r.end ? at(r.end) : "");
   return (
     <>
-      <label>
-        {t("Rule", "اصول")}
-        <select
-          aria-label={t("Rule", "اصول")}
-          name={"kind" + i}
-          value={kind}
-          onChange={(event) => setKind(event.target.value)}
-        >
-          <option value="open">{t("Open", "کھلا")}</option>
-          <option value="break">{t("Break", "وقفہ")}</option>
-          <option value="rate">{t("Rate", "قیمت")}</option>
-        </select>
-      </label>
+      <input type="hidden" name={"kind" + i} value={kind} />
+      <strong className="rule-label">
+        {kind === "rate"
+          ? t("Special rate", "خصوصی نرخ")
+          : kind === "open"
+            ? t("Open", "کھلا")
+            : t("Break", "وقفہ")}
+      </strong>
       <label>
         {t("Day", "دن")}
-        <select name={"on" + i} defaultValue={r.on}>
+        <select
+          name={"on" + i}
+          defaultValue={specific ? "date" : r.on}
+          onChange={(e) => setSpecific(e.target.value === "date")}
+        >
           <option value="*">{t("Every day", "ہر دن")}</option>
           <option value="weekend">
             {t("Saturday & Sunday", "ہفتہ اور اتوار")}
@@ -134,29 +140,69 @@ function ScheduleRule({
               {d}
             </option>
           ))}
+          <option value="date">{t("One date only", "صرف ایک تاریخ")}</option>
         </select>
       </label>
-      <label>
-        {t("Specific date", "خصوصی تاریخ")}
+
+      {specific && (
+        <label>
+          {t("Specific date", "خصوصی تاریخ")}
+          <input
+            type="date"
+            required
+            name={"date" + i}
+            defaultValue={r.on.length === 10 ? r.on : ""}
+          />
+        </label>
+      )}
+      <label className="row">
         <input
-          type="date"
-          name={"date" + i}
-          defaultValue={r.on.length === 10 ? r.on : ""}
+          type="checkbox"
+          checked={allDay}
+          onChange={(e) => setAllDay(e.target.checked)}
         />
+        {t("24 hours", "۲۴ گھنٹے")}
       </label>
-      <label>
-        {t("Start", "آغاز")}
-        <input
-          required
-          type="time"
-          name={"start" + i}
-          defaultValue={at(r.start)}
-        />
-      </label>
-      <label>
-        {t("End", "اختتام")}
-        <input required type="time" name={"end" + i} defaultValue={at(r.end)} />
-      </label>
+      {allDay ? (
+        <>
+          <input type="hidden" name={"start" + i} value="00:00" />
+          <input type="hidden" name={"end" + i} value="00:00" />
+        </>
+      ) : (
+        <>
+          <label>
+            {kind === "open"
+              ? t("Opens at", "کھلنے کا وقت")
+              : t("Start", "آغاز")}
+            <input
+              required
+              type="time"
+              name={"start" + i}
+              value={start}
+              onChange={(e) => setStart(e.target.value)}
+            />
+          </label>
+          <label>
+            {kind === "open"
+              ? t("Closes at", "بند ہونے کا وقت")
+              : t("End", "اختتام")}
+            <input
+              required
+              type="time"
+              name={"end" + i}
+              value={end}
+              onChange={(e) => setEnd(e.target.value)}
+            />
+          </label>
+          {start && end && end <= start && (
+            <small className="warn">
+              {end === start
+                ? t("Full 24 hours", "پورے ۲۴ گھنٹے")
+                : t("Ends next day", "اگلے دن تک")}
+            </small>
+          )}
+        </>
+      )}
       {kind === "rate" && (
         <Money
           name={"rate" + i}
@@ -171,6 +217,7 @@ export function Configuration({
   data,
   run,
   date: today,
+  initialSection,
   edits,
   setEdits,
   action,
@@ -179,6 +226,7 @@ export function Configuration({
   clearError,
 }: {
   data: Setup;
+  initialSection: string;
   run: Run;
   date: string;
   edits: string[];
@@ -191,10 +239,11 @@ export function Configuration({
   const { t } = useText(),
     p = data.settings;
   const sections = [
+    ["hours", t("Opening hours", "اوقات"), t("Opening hours", "اوقات کار")],
     [
-      "hours",
-      t("Pricing & schedule", "قیمت اور شیڈول"),
-      t("Hours & rates", "اوقات اور نرخ"),
+      "pricing",
+      t("Pricing", "قیمتیں"),
+      t("Pricing & advance", "قیمت اور پیشگی رقم"),
     ],
     [
       "venue",
@@ -208,7 +257,7 @@ export function Configuration({
     ],
     ["staff", t("Manage staff", "عملے کی ترتیب"), t("Staff", "عملہ")],
   ] as const;
-  const [active, select] = useState("hours"),
+  const [active, select] = useState(initialSection),
     [preview, set] = useState<Reply>(),
     [date, selectDate] = useState(today),
     [draft, record] = useState<Settings>(),
@@ -236,7 +285,9 @@ export function Configuration({
     flag(false);
     set(undefined);
   }
-  function showProblem(input: HTMLInputElement | HTMLTextAreaElement) {
+  function showProblem(
+    input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
+  ) {
     const section = input.closest("[data-editor]");
     if (section) select(section.id);
     flag(true);
@@ -286,6 +337,7 @@ export function Configuration({
             aria-pressed={active === id}
             onClick={() => switchTo(id)}
           >
+            <Icon name={id} />
             {title}
             {edits.includes(id) && <i aria-hidden="true" />}
           </button>
@@ -293,19 +345,47 @@ export function Configuration({
       </div>
       <div className="edit-status" role="status" aria-live="polite">
         <div className="row">
-          <h2>{sections.find(([id]) => id === active)?.[2]}</h2>
-          <b
-            className={
-              failed ||
-              (invalid && !staff) ||
-              edits.includes(active) ||
-              (!staff && changed.length)
-                ? "warn"
-                : "accent"
-            }
-          >
-            {statusText()}
-          </b>
+          <div>
+            <h2>{sections.find(([id]) => id === active)?.[2]}</h2>
+            <b
+              className={
+                failed ||
+                (invalid && !staff) ||
+                edits.includes(active) ||
+                (!staff && changed.length)
+                  ? "warn"
+                  : "accent"
+              }
+            >
+              {statusText()}
+            </b>
+          </div>
+          {!staff && (
+            <Button
+              primary
+              type="submit"
+              form="venue-editor"
+              name="intent"
+              value="save"
+              disabled={busy || !changed.length}
+              className="save-settings"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
+                <path d="m4 12 5 5L20 6" />
+              </svg>
+              {busy && action === "settings"
+                ? t("Saving…", "محفوظ ہو رہا ہے…")
+                : t("Save settings", "محفوظ کریں")}
+            </Button>
+          )}
         </div>
         {changed.some(([id]) => id !== active) && (
           <small>
@@ -316,6 +396,7 @@ export function Configuration({
         {failed && <ErrorText error={error} />}
       </div>
       <form
+        id="venue-editor"
         className="venue-settings"
         hidden={staff}
         noValidate
@@ -329,9 +410,14 @@ export function Configuration({
         onSubmit={(e) => {
           e.preventDefault();
           const form = e.currentTarget;
+          const submitter = (e.nativeEvent as SubmitEvent).submitter;
+          const saving =
+            submitter instanceof HTMLButtonElement &&
+            submitter.value === "save";
+          if (saving && !changed.length) return;
           const problem = form.querySelector<
             HTMLInputElement | HTMLTextAreaElement
-          >("input:invalid,textarea:invalid");
+          >("input:invalid,textarea:invalid,select:invalid");
           if (problem) {
             showProblem(problem);
             return;
@@ -339,7 +425,10 @@ export function Configuration({
           const f = fields(e.currentTarget);
           const rules = [],
             accounts = [];
-          for (let i = 0; f["kind" + i]; i++) {
+          const ruleIds = Object.keys(f)
+            .filter((k) => /^kindr?\d+$/.test(k))
+            .map((k) => k.slice(4));
+          for (const i of ruleIds) {
             const start = mins(f["start" + i]),
               end = mins(f["end" + i]),
               kind = f["kind" + i];
@@ -388,7 +477,7 @@ export function Configuration({
               key === "accounts"
                 ? String(field || "title") + String(index ?? 0)
                 : key === "rules"
-                  ? "start" + String(index ?? 0)
+                  ? "on" + ruleIds[Number(index ?? 0)]
                   : ["address", "terms", "facilities", "hours"].includes(
                         String(key),
                       )
@@ -396,6 +485,7 @@ export function Configuration({
                     : String(key ?? "advance");
             const input = form.elements.namedItem(name);
             if (
+              input instanceof HTMLSelectElement ||
               input instanceof HTMLInputElement ||
               input instanceof HTMLTextAreaElement
             ) {
@@ -430,6 +520,46 @@ export function Configuration({
             return;
           }
           flag(false);
+          if (saving) {
+            const next = checked.data;
+            const warnings = [];
+            if (!next.rules.some((rule) => rule.kind === "open"))
+              warnings.push(
+                t(
+                  "No opening hours. Customers will see no slots.",
+                  "اوقات نہیں ہیں، سلاٹ دستیاب نہیں ہوں گے۔",
+                ),
+              );
+            if (!next.accounts.length)
+              warnings.push(
+                t(
+                  "Online booking will be closed without a payment account.",
+                  "ادائیگی کا اکاؤنٹ نہ ہونے سے آن لائن بکنگ بند ہوگی۔",
+                ),
+              );
+            if (next.closed.some((day) => !p?.closed.includes(day)))
+              warnings.push(
+                t(
+                  "Existing bookings on closed dates will remain. Preview to check conflicts.",
+                  "بند تاریخوں پر موجودہ بکنگ برقرار رہیں گی۔ جائزہ لیں۔",
+                ),
+              );
+            if (
+              warnings.length &&
+              !window.confirm(
+                [...warnings, t("Save anyway?", "پھر بھی محفوظ کریں؟")].join(
+                  "\n",
+                ),
+              )
+            )
+              return;
+            run("settings", { settings: next, date: today }, () => {
+              set(undefined);
+              setEdits(edits.filter((id) => id === "staff"));
+              saved(Date.now());
+            });
+            return;
+          }
           record(checked.data);
           run("preview", { settings: checked.data, date }, set);
         }}
@@ -439,6 +569,50 @@ export function Configuration({
           data-editor
           id="hours"
           hidden={active !== "hours"}
+        >
+          <Rows<Settings["rules"][number]>
+            invalidate={invalidate}
+            title={t("Add opening hours", "اوقات شامل کریں")}
+            options={[
+              {
+                label: t("Break", "وقفہ"),
+                value: { on: "*", kind: "break", start: 0, end: 0 },
+              },
+            ]}
+            items={p?.rules.filter((r) => r.kind !== "rate") || []}
+            blank={{ on: "*", kind: "open", start: 0, end: 0 }}
+            hint={(rules) =>
+              rules.some((r) => r.kind === "open") ? (
+                <p>
+                  {t(
+                    "Use a separate row for each time range.",
+                    "ہر وقت کے لیے الگ قطار استعمال کریں۔",
+                  )}
+                </p>
+              ) : (
+                <div className="setup-note">
+                  <strong>{t("No opening hours", "اوقات درج نہیں ہیں")}</strong>
+                  <p>
+                    {t(
+                      "Customers need opening hours to see slots. Add your times or choose 24 hours, then save.",
+                      "سلاٹ دکھانے کے لیے اوقات درج کریں یا ۲۴ گھنٹے منتخب کریں، پھر محفوظ کریں۔",
+                    )}
+                  </p>
+                </div>
+              )
+            }
+            render={(r, i) => <ScheduleRule rule={r} index={String(i)} />}
+          />
+          <label>
+            {t("Closed dates", "بند تاریخیں")} (YYYY-MM-DD)
+            <textarea name="closed" defaultValue={p?.closed.join("\n")} />
+          </label>
+        </section>
+        <section
+          className="panel"
+          data-editor
+          id="pricing"
+          hidden={active !== "pricing"}
         >
           <p>
             {t(
@@ -507,34 +681,15 @@ export function Configuration({
               />
             </label>
           </div>
-          <p>
-            {t(
-              "Add an opening rule for each time range. Equal times mean 24 hours. Earlier end times run overnight. Dates override weekdays.",
-              "پہلے یا برابر اختتامی وقت کا مطلب اگلا دن ہے۔ تاریخ کو ترجیح حاصل ہے۔",
-            )}
-          </p>
+          <h3>{t("Special rates", "خصوصی نرخ")}</h3>
           <Rows<Settings["rules"][number]>
             invalidate={invalidate}
-            options={[
-              {
-                label: t("Special rate", "خصوصی نرخ"),
-                value: { on: "*", kind: "rate", start: 0, end: 1440 },
-              },
-              {
-                label: t("Break", "وقفہ"),
-                value: { on: "*", kind: "break", start: 0, end: 0 },
-              },
-            ]}
-            title={t("Schedule rule", "اوقات کا اصول")}
-            items={p?.rules || []}
-            blank={{ on: "*", kind: "open", start: 0, end: 0 }}
-            render={(r, i) => <ScheduleRule rule={r} index={i} />}
+            title={t("Special rate", "خصوصی نرخ")}
+            items={p?.rules.filter((r) => r.kind === "rate") || []}
+            blank={{ on: "*", kind: "rate", start: 0, end: 1440 }}
+            render={(r, i) => <ScheduleRule rule={r} index={"r" + i} />}
           />
-          <label>
-            {t("Closed dates", "بند تاریخیں")} (YYYY-MM-DD)
-            <textarea name="closed" defaultValue={p?.closed.join("\n")} />
-          </label>
-        </section>
+        </section>{" "}
         <section
           className="panel"
           data-editor
@@ -630,35 +785,19 @@ export function Configuration({
             )}
           />
         </section>
-
         <div className="editor-footer">
-          <div className="row editor-next">
-            {active !== "hours" && (
-              <button
-                type="button"
-                onClick={() => switchTo(active === "venue" ? "hours" : "venue")}
-              >
-                {t("Back", "واپس")}
-              </button>
+          <small>
+            {t(
+              "Preview is optional. Save applies all pending venue changes.",
+              "جائزہ اختیاری ہے۔ محفوظ کرنے سے گراؤنڈ کی تمام تبدیلیاں لاگو ہوں گی۔",
             )}
-            {active !== "payments" && (
-              <button
-                type="button"
-                onClick={() =>
-                  switchTo(active === "hours" ? "venue" : "payments")
-                }
-              >
-                {t("Next", "اگلا")} · {sections[active === "hours" ? 1 : 2][1]}
-              </button>
-            )}
-          </div>
+          </small>
           <div className="setting-actions">
             <label>
               {t("Preview date", "جائزے کی تاریخ")}
               <input
                 name="previewDate"
                 type="date"
-                required
                 value={date}
                 onChange={(e) => {
                   selectDate(e.target.value);
@@ -667,7 +806,14 @@ export function Configuration({
                 }}
               />
             </label>
-            <Button primary>{t("Preview", "جائزہ")}</Button>
+            <Button
+              type="submit"
+              name="intent"
+              value="preview"
+              disabled={!date}
+            >
+              {t("Preview", "جائزہ")}
+            </Button>
           </div>
         </div>
         {preview && (
@@ -712,21 +858,6 @@ export function Configuration({
                 {clock(s.start)} · {cash(s.price)} · <Label code={s.state} />
               </p>
             ))}
-            <Button
-              disabled={!changed.length && !!p}
-              primary
-              type="button"
-              onClick={() =>
-                run("settings", { settings: draft, date }, () => {
-                  set(undefined);
-                  setEdits(edits.filter((id) => id === "staff"));
-                  saved(Date.now());
-                  window.scrollTo(0, 0);
-                })
-              }
-            >
-              {t("Save settings", "محفوظ کریں")}
-            </Button>
           </article>
         )}
       </form>

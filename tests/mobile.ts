@@ -67,7 +67,13 @@ async function main() {
     const section = (name: string) =>
       owner.getByRole("button", { name, exact: true });
     const status = owner.locator(".edit-status");
+    const save = section("Save settings");
+    await expect(save).toBeInViewport();
+    await expect(save).toBeDisabled();
     await expect(status).toContainText("Setup incomplete");
+    await expect(
+      owner.getByText("No opening hours", { exact: true }),
+    ).toBeVisible();
     await owner.setViewportSize({ width: 1280, height: 800 });
     await expect(owner.locator(".rail-user")).toBeVisible();
     const checkToolbar = async () => {
@@ -88,29 +94,36 @@ async function main() {
     await expect(owner.locator('nav [aria-current="page"]')).toHaveText(
       "Settings",
     );
-    await expect(owner.locator("[name=advance]")).toBeInViewport();
+    await expect(save).toBeInViewport();
     await owner.setViewportSize({ width: 360, height: 780 });
     await expect(owner.locator(".rail-user")).toBeHidden();
     await checkToolbar();
-    await expect(owner.locator("[name=advance]")).toBeInViewport();
-    await expect(section("Pricing & schedule")).toHaveAttribute(
+    await expect(save).toBeInViewport();
+    await expect(section("Opening hours")).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    await owner.getByText("+ Schedule rule").click();
+    await owner.getByText("+ Add opening hours").click();
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(owner.locator("[name=start0]")).toBeFocused();
+    await owner.getByLabel("24 hours").check();
+    await expect(owner.locator("[name=start0]")).toHaveValue("00:00");
+    await owner.getByLabel("24 hours").uncheck();
     await expect(status).toContainText("Unsaved changes");
     const fillSettings = async (values: Record<string, string>) => {
       for (const [name, value] of Object.entries(values)) {
         await owner.locator("[name=" + name + "]").fill(value);
       }
     };
+    await fillSettings({ start0: "10:00", end0: "20:00" });
+    await section("Pricing").click();
+    await expect(owner.locator("[name=advance]")).toBeInViewport();
     await fillSettings({
       base: "1500",
       hold: "10",
       window: "7",
       advance: "450",
-      start0: "10:00",
-      end0: "20:00",
     });
     owner.once("dialog", (dialog) => dialog.dismiss());
     await section("Today").click();
@@ -132,27 +145,28 @@ async function main() {
       termsen: "Test policy",
       termsur: "ٹیسٹ",
     });
-    await section("Pricing & schedule").click();
+    await section("Pricing").click();
     await owner.getByLabel("Preview date").fill(shift(dateOf(Date.now()), 1));
     await expect(owner.locator("[name=base]")).toHaveValue("1500");
     const preview = owner.getByRole("button", { name: "Preview", exact: true });
-    const save = owner.getByRole("button", { name: "Save settings" });
+
     await preview.click();
     await expect(save).toBeVisible();
     await expect(status).toContainText("Unsaved changes");
     await owner.getByText("+ Special rate").click();
-    await expect(save).toHaveCount(0);
-    await expect(owner.locator("[name=kind1]")).toHaveValue("rate");
-    await owner.locator("[name=rate1]").fill("3000");
+    await expect(owner.locator(".review-settings")).toHaveCount(0);
+    await expect(save).toBeInViewport();
+    await expect(owner.locator("[name=kindr0]")).toHaveValue("rate");
+    await owner.locator("[name=rater0]").fill("3000");
     await preview.click();
     await expect(owner.getByText(/Rs 3,000/).first()).toBeVisible();
     await owner
-      .locator("#hours .settings-row")
+      .locator("#pricing .settings-row")
       .last()
       .getByText("Remove")
       .click();
-    await expect(save).toHaveCount(0);
-    await preview.click();
+    await expect(owner.locator(".review-settings")).toHaveCount(0);
+    await expect(save).toBeInViewport();
     await owner.route(
       "**/api/admin",
       (route) => route.fulfill({ status: 409, json: { error: "conflict" } }),
@@ -164,6 +178,25 @@ async function main() {
     await save.click();
     await expect(status).toContainText("Saved");
     await expect(status).not.toContainText("Pending");
+    await expect(save).toBeDisabled();
+    await section("Opening hours").click();
+    await owner.locator("#hours .settings-row").getByText("Remove").click();
+    owner.once("dialog", (dialog) => dialog.dismiss());
+    await save.click();
+    await expect(status).toContainText("Unsaved changes");
+    owner.once("dialog", (dialog) => dialog.accept());
+    await save.click();
+    await expect(status).toContainText("Saved");
+    await section("Today").click();
+    await section("Set opening hours").click();
+    await expect(section("Opening hours")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await section("+ Add opening hours").click();
+    await fillSettings({ start0: "10:00", end0: "20:00" });
+    await save.click();
+    await expect(status).toContainText("Saved");
     await section("Manage staff").click();
     await owner.locator("#staff input[name=login]").fill("draft");
     await expect(status).toContainText("Staff form not saved");
@@ -335,14 +368,25 @@ async function main() {
       .fill("+923009876543");
     await button("Save").click();
     await expect(page.getByText(/Phone booking/)).toBeVisible();
+    await button("Bookings").click();
+    await button("Next day").click();
+    await expect(page.getByLabel("Date", { exact: true })).toHaveValue(
+      tomorrow,
+    );
+    await button("Previous day").click();
+    await page.locator("[name=search]").fill("no row expected");
+    await button("Apply").click();
+    await button("Clear filters").click();
+    await expect(page.locator("[name=search]")).toHaveValue("");
     await button("Reports").click();
     await expect(page.getByText("Gross received")).toBeVisible();
     await button("Settings").click();
-    await expect(page.getByText("Hours & rates")).toBeVisible();
+    await expect(button("Opening hours")).toBeVisible();
     await button("Payments").click();
     await expect(page.locator("[name=title0]")).toBeVisible();
-    await button("Pricing & schedule").click();
+    await button("Pricing").click();
     await expect(page.locator("[name=base]")).toHaveValue("1500");
+    await button("Opening hours").click();
     await button("+ Break").click();
     await expect(page.locator("[name=kind1]")).toHaveValue("break");
     await width();

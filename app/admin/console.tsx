@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import "./dashboard.css";
 import { Overview, Icon } from "./overview";
 import { signIn, signOut } from "next-auth/react";
-import { dateOf, type Slot } from "@/lib/calendar";
+import { dateOf, shift, type Slot } from "@/lib/calendar";
 import {
   Button,
   ErrorText,
@@ -95,6 +95,7 @@ function Console({ today }: { today: string }) {
   const [moving, move] = useState<Visit>(),
     [notice, tell] = useState("");
   const [edits, setEdits] = useState<string[]>([]);
+  const [initialSection, openSection] = useState("hours");
   const [action, setAction] = useState("");
   const dirty = edits.length > 0;
   useEffect(() => {
@@ -149,7 +150,7 @@ function Console({ today }: { today: string }) {
         ))
     );
   }
-  const go = (v: string) => {
+  const go = (v: string, section = "hours") => {
     if (view !== v && !canLeave()) return;
     if (view !== v) {
       setEdits([]);
@@ -157,6 +158,7 @@ function Console({ today }: { today: string }) {
       setAction("");
     }
     window.scrollTo(0, 0);
+    openSection(section);
     viewAs(v);
     pick(today);
     setPage(0);
@@ -164,6 +166,12 @@ function Console({ today }: { today: string }) {
     move(undefined);
     tell("");
   };
+  function changeDate(next: string) {
+    if (!next || !/^20\d\d-/.test(next)) return;
+    pick(next);
+    setPage(0);
+    tell("");
+  }
   if (error === "login") return <Login />;
   return (
     <div className="console">
@@ -222,24 +230,48 @@ function Console({ today }: { today: string }) {
           </button>
         </div>
         {view !== "today" && view !== "settings" && (
-          <label className="work-date">
-            {t("Date", "تاریخ")}
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => {
-                if (e.target.value) {
-                  pick(e.target.value);
-                  setPage(0);
-                }
-              }}
-            />
-          </label>
+          <div className="date-tools">
+            <button
+              type="button"
+              aria-label={t("Previous day", "پچھلا دن")}
+              disabled={date === "2000-01-01"}
+              onClick={() => changeDate(shift(date, -1))}
+            >
+              <Icon name="previous" />
+            </button>
+            <label className="work-date">
+              <span className="sr-only">{t("Date", "تاریخ")}</span>
+              <input
+                type="date"
+                min="2000-01-01"
+                max="2099-12-31"
+                value={date}
+                onChange={(e) => changeDate(e.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              aria-label={t("Next day", "اگلا دن")}
+              disabled={date === "2099-12-31"}
+              onClick={() => changeDate(shift(date, 1))}
+            >
+              <Icon name="next" />
+            </button>
+            {date !== today && (
+              <button type="button" onClick={() => changeDate(today)}>
+                {t("Go to today", "آج")}
+              </button>
+            )}
+          </div>
         )}
         {["bookings", "reports"].includes(view) && (
           <form
             key={view}
             className="panel filter-bar"
+            onReset={() => {
+              setFilter("");
+              setPage(0);
+            }}
             onSubmit={(e) => {
               e.preventDefault();
               const f = fields(e.currentTarget);
@@ -290,6 +322,9 @@ function Console({ today }: { today: string }) {
               </>
             )}
             <Button primary>{t("Apply", "لاگو کریں")}</Button>
+            {filter && (
+              <button type="reset">{t("Clear filters", "فلٹر ہٹائیں")}</button>
+            )}
           </form>
         )}
         <ErrorText error={error} />
@@ -302,6 +337,7 @@ function Console({ today }: { today: string }) {
               data={data}
               run={run}
               date={date}
+              initialSection={initialSection}
               edits={edits}
               setEdits={setEdits}
               action={action}
@@ -317,6 +353,12 @@ function Console({ today }: { today: string }) {
             "bookings" in data &&
             ["today", "calendar", "bookings"].includes(view) && (
               <>
+                {data.missing && (
+                  <SetupAlert
+                    data={data}
+                    open={(section) => go("settings", section)}
+                  />
+                )}
                 {view === "today" && (
                   <Overview
                     data={data}
@@ -340,21 +382,6 @@ function Console({ today }: { today: string }) {
                     />
                     {view === "calendar" && <Recurring run={run} date={date} />}
                   </>
-                )}
-                {!data.plan && (
-                  <div className="arrival setup-prompt">
-                    <p>
-                      {t(
-                        "Set opening hours, venue details and payment accounts to start taking bookings.",
-                        "بکنگ شروع کرنے کے لیے اوقات، گراؤنڈ کی تفصیل اور ادائیگی کے اکاؤنٹ درج کریں۔",
-                      )}
-                    </p>
-                    {data.actor.owner && (
-                      <Button primary onClick={() => go("settings")}>
-                        {t("Set up venue", "گراؤنڈ کی ترتیبات")}
-                      </Button>
-                    )}
-                  </div>
                 )}
                 {view === "today" && (
                   <div className="queue-heading">
@@ -428,6 +455,69 @@ function Console({ today }: { today: string }) {
         )}
       </section>
     </div>
+  );
+}
+function SetupAlert({
+  data,
+  open,
+}: {
+  data: Daily;
+  open: (id: string) => void;
+}) {
+  const { t } = useText();
+  if (!data.missing) return null;
+  const [reason, label] = {
+    setup: [
+      t(
+        "Add your hours, prices and payment account to start taking bookings.",
+        "بکنگ کے لیے اوقات، قیمت اور ادائیگی کا اکاؤنٹ درج کریں۔",
+      ),
+      t("Set up venue", "گراؤنڈ کی ترتیبات"),
+    ],
+    hours: [
+      t(
+        "No opening hours are saved. Prices alone do not create slots.",
+        "اوقات درج نہیں ہیں۔ صرف قیمتیں درج کرنے سے سلاٹ نہیں بنتے۔",
+      ),
+      t("Set opening hours", "اوقات درج کریں"),
+    ],
+    pricing: [
+      t(
+        "All prices are zero. Set a price to make slots bookable.",
+        "سلاٹ کھولنے کے لیے قیمت مقرر کریں۔",
+      ),
+      t("Set prices", "قیمت درج کریں"),
+    ],
+    payments: [
+      t(
+        "Customers need a payment account for the advance.",
+        "پیشگی رقم کے لیے ادائیگی کا اکاؤنٹ درکار ہے۔",
+      ),
+      t("Add payment account", "اکاؤنٹ درج کریں"),
+    ],
+  }[data.missing];
+  return (
+    <aside className="setup-note">
+      <Icon name="alert" />
+      <div>
+        <strong>{t("Online booking is closed", "آن لائن بکنگ بند ہے")}</strong>
+        <p>{reason}</p>
+      </div>
+      {data.actor.owner ? (
+        <Button
+          primary
+          onClick={() =>
+            open(data.missing === "setup" ? "hours" : data.missing!)
+          }
+        >
+          {label}
+        </Button>
+      ) : (
+        <small>
+          {t("Ask the owner to finish setup.", "مالک سے ترتیبات مکمل کروائیں۔")}
+        </small>
+      )}
+    </aside>
   );
 }
 function Editor({

@@ -1,6 +1,9 @@
 /* Keep the guest page styles out of the signed-in workspace. */
 body:has(.console) {
   --rail: 220px;
+  --shadow: 0 1px 3px #0000000a;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
   --bar: 54px;
   max-width: none;
   padding: 0;
@@ -52,7 +55,7 @@ body:has(.console) header button {
   box-shadow: 0 var(--bar) #10241d;
   color: #eaf2ed;
   background: #10241d;
-  padding: 12px 10px;
+  padding: 16px 10px;
   gap: 4px;
 }
 .rail-label {
@@ -114,7 +117,7 @@ body:has(.console) header button {
   flex-wrap: wrap;
 }
 .console-title {
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 .console-title > div {
   margin-inline-end: auto;
@@ -361,23 +364,70 @@ body:has(.console) header button {
   object-fit: contain;
 }
 
+.setup-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: light-dark(#fff7e8, #2d271b);
+  border: 1px solid light-dark(#ead2a7, #5b4c2e);
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin: 0 0 12px;
+}
+.setup-note strong,
+.setup-note > svg {
+  color: var(--warning);
+}
+.setup-note div {
+  flex: 1 1 250px;
+}
+.setup-note p {
+  margin: 0;
+  font-size: 13px;
+}
+.date-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.console .date-tools label {
+  margin: 0;
+}
+.console .date-tools button {
+  padding-inline: 8px;
+}
+[dir="rtl"] .date-tools svg {
+  transform: scaleX(-1);
+}
 .section-picker {
   display: flex;
-  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
   gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px;
+  box-shadow: var(--shadow);
 }
 .section-picker button {
+  flex: 1 1 auto;
+  gap: 6px;
   background: transparent;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  border-radius: 0;
-  font-size: 13px;
+  border: 1px solid transparent;
   color: var(--muted);
+  font-size: 14px;
+}
+.section-picker button svg {
+  width: 17px;
+  height: 17px;
 }
 .section-picker button[aria-pressed="true"] {
-  color: var(--lime);
-  border-color: currentColor;
   background: var(--hint);
+  border-color: var(--lime);
+  color: var(--lime);
 }
 .section-picker i {
   width: 7px;
@@ -393,20 +443,34 @@ body:has(.console) header button {
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 12px;
-  padding: 7px 0;
+  padding: 10px 0;
   font-size: 13px;
   background: var(--page);
 }
 .edit-status .row {
-  flex: auto;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   justify-content: space-between;
 }
 .edit-status b {
   font-size: 13px;
 }
-.edit-status h2 {
-  margin: 0;
+.console .save-settings {
   font-size: 15px;
+  min-height: 44px;
+  padding-inline: 18px;
+  box-shadow: var(--shadow);
+}
+.console .save-settings:disabled {
+  opacity: 1;
+  background: var(--hint);
+  color: var(--muted);
+  border: 1px solid var(--edge);
+}
+.edit-status h2 {
+  margin: 0 0 2px;
+  font-size: 17px;
 }
 .console .venue-settings > .panel,
 .console #staff {
@@ -421,8 +485,28 @@ body:has(.console) header button {
   align-items: end;
 }
 .settings-row {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr));
   background: var(--page);
+}
+.settings-row .rule-label,
+.settings-row label.row {
+  align-self: center;
+}
+.settings-row .rule-label {
+  color: var(--lime);
+}
+.console .settings-row .row {
+  min-height: 36px;
+}
+.console .venue-settings > .panel,
+.booking-list,
+.metrics button,
+.console .report-grid article {
+  box-shadow: var(--shadow);
+}
+.console .setting-actions button[type="button"] {
+  color: var(--lime);
+  border-color: var(--lime);
 }
 .settings-row button {
   margin: 5px 0;
@@ -572,15 +656,66 @@ body:has(.console) header button {
   .metrics strong {
     font-size: 22px;
   }
+
   .section-picker {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 2px;
   }
   .section-picker button {
-    padding: 4px;
-    font-size: 13px;
-    background: var(--surface);
+    grid-column: span 2;
+    flex-direction: column;
+    position: relative;
+    font-size: 12px;
+    line-height: 1.25;
+    padding: 4px 1px;
+    gap: 3px;
+  }
+  .section-picker i {
+    position: absolute;
+    inset-inline-end: 5px;
+    top: 6px;
+  }
+  .section-picker button:nth-child(-n + 2) {
+    grid-column: span 3;
+    flex-direction: row;
+  }
+  .setup-note {
+    padding: 10px;
+    gap: 6px;
+  }
+  .setup-note button {
+    width: 100%;
+  }
+  .console .save-settings {
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+  .edit-status h2 {
+    font-size: 15px;
+  }
+  .edit-status b {
+    font-size: 12px;
+  }
+  .edit-status {
+    padding: 7px 0;
+  }
+  .console .settings-row .rule-label {
+    grid-column: 1/-1;
+  }
+  .console .settings-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 8px;
+  }
+  .console .settings-row input[type="time"] {
+    padding-inline: 3px;
+  }
+  .date-tools .work-date input {
+    min-width: 0;
+  }
+  .editor-footer .setting-actions {
+    justify-content: space-between;
+    width: 100%;
   }
   .console .booking-head {
     display: none;

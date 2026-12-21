@@ -8,9 +8,9 @@ On **Today**, choose a payment or booking count to filter the list. Select a boo
 
 Use the sun or moon in the header to switch themes. A preference cookie keeps the choice across guest and admin pages for a year. Dark is the default. The homepage uses the first approved venue photo, with a generated cricket illustration in WebP format as the fallback.
 
-Owners can open **Set up venue** from Today or use **Settings**. Under **Hours & rates**, add an opening schedule, then use **Special rate** for price overrides and **Break** for downtime. The Saturday and Sunday option excludes Friday. Changing the preview date keeps the draft. Preview the slots again after any edit before saving.
+Owners can follow the setup notice on **Today** or open **Settings**. Choose **Opening hours → + Add opening hours**, pick the days and enter times or select **24 hours**. Use **Break** for downtime. In **Pricing**, set the base price and add **Special rate** for exceptions. The Saturday and Sunday option excludes Friday. Prices alone do not create slots.
 
-The highlighted section and status bar show what you are editing. **Pending** lists unsaved venue sections. **Preview** checks all three venue sections without publishing them. **Save settings** publishes them together and shows a confirmation time after the server responds. If confirmation fails, keep the form open and retry. Staff access changes are separate. Drafts stay in the open page and are lost if you confirm leaving or your session expires.
+The highlighted section and status bar show what you are editing. **Save settings** stays at the top and activates when you edit. It publishes all pending venue changes together and shows a confirmation time after the server responds. **Preview** is optional and checks a date without publishing. Use it to check for affected bookings before closing dates. If confirmation fails, keep the form open and retry. Staff access changes are separate. Drafts stay in the open page and are lost if you confirm leaving or your session expires.
 
 ## Local setup
 
