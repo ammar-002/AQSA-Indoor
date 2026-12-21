@@ -1,75 +1,27 @@
 import { useState } from "react";
-import { advanceFor, midnight, minute } from "@/lib/calendar";
+import { advanceFor } from "@/lib/calendar";
+import { useCustomHours } from "../custom-hours";
 import { Button, ErrorText, cash, range, useLive, useText } from "../ui";
-import {
-  at,
-  mins,
-  BookingFields,
-  fields,
-  paisa,
-  type Daily,
-  type Run,
-} from "./shared";
+import { BookingFields, fields, paisa, type Daily, type Run } from "./shared";
 
 type Props = { plan: NonNullable<Daily["plan"]>; run: Run; done: () => void };
 
 export function CustomBooking({ date, ...props }: Props & { date: string }) {
   const { t } = useText();
-  const [from, setFrom] = useState(""),
-    [to, setTo] = useState("");
-  const start = midnight(date) + mins(from) * minute;
-  const overnight = mins(to) < mins(from);
-  const end = midnight(date) + (mins(to) + (overnight ? 1440 : 0)) * minute;
+  const { controls, period } = useCustomHours(date, props.plan.length);
   return (
     <section>
       <p>
         {t("Karachi time", "کراچی کا وقت")} · <bdi>{date}</bdi>
       </p>
-      <div className="custom-hours">
-        <label>
-          {t("Start time", "آغاز")}
-          <input
-            type="time"
-            value={from}
-            onChange={(e) => {
-              const value = e.target.value;
-              setFrom(value);
-              setTo(value ? at(mins(value) + props.plan.length) : "");
-            }}
-          />
-        </label>
-        <label>
-          {t("End time", "اختتام")}
-          <input
-            type="time"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-          />
-        </label>
-      </div>
-      {from &&
-        to &&
-        (start === end ? (
-          <p role="alert">
-            {t("Choose a different end time.", "اختتامی وقت تبدیل کریں۔")}
-          </p>
-        ) : (
-          <>
-            <p>
-              <bdi>{range(start, end)}</bdi> · {(end - start) / minute}{" "}
-              {t("min", "منٹ")}
-            </p>
-            {overnight && (
-              <strong>{t("Ends the next day", "اگلے دن ختم ہو گی")}</strong>
-            )}
-            <ExactQuote
-              key={start + "-" + end}
-              {...props}
-              start={start}
-              end={end}
-            />
-          </>
-        ))}
+      {controls}
+      {period && (
+        <ExactQuote
+          key={period.start + "-" + period.end}
+          {...props}
+          {...period}
+        />
+      )}
     </section>
   );
 }

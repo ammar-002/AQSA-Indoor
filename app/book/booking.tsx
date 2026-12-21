@@ -21,6 +21,7 @@ import {
   dayLabel,
 } from "../visitor";
 import "../visitor.css";
+import { CustomRequest } from "../custom-request";
 
 export function Book({
   p,
@@ -162,6 +163,7 @@ export function Book({
             />
           </label>
           <button onClick={reload}>{t("Refresh", "تازہ کریں")}</button>
+          <CustomRequest venue={p} today={date} selected={day} />
         </div>
         <div className="strip date-strip">
           {Array.from({ length: Math.min(p.window, 14) }, (_, i) => {

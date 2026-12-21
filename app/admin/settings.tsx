@@ -21,7 +21,7 @@ import {
 import { shift, dateOf } from "@/lib/calendar";
 import { config, type Settings } from "@/lib/input";
 import { Icon } from "./overview";
-import { at, mins } from "./shared";
+import { at, mins } from "../custom-hours";
 function useDays() {
   const { ur } = useText();
   return ur

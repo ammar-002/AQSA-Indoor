@@ -3,6 +3,53 @@
   font-family: "Segoe UI", Arial, sans-serif;
   font-variant-numeric: tabular-nums;
 }
+.request-trigger {
+  background: transparent;
+  gap: 8px;
+}
+.request-dialog {
+  margin: auto;
+  width: min(430px, 94vw);
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+  padding: clamp(16px, 4vw, 26px);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  text-align: start;
+}
+.request-dialog::backdrop {
+  background: #071613aa;
+}
+.request-dialog .row {
+  flex-wrap: nowrap;
+}
+.request-dialog .row button {
+  padding: 0;
+  min-width: 42px;
+  font-size: 24px;
+  background: transparent;
+  border: 0;
+}
+.request-dialog p {
+  font-size: 15px;
+}
+.request-dialog > button,
+.request-dialog > .cta {
+  width: 100%;
+  margin-block: 14px 8px;
+}
+.request-dialog small {
+  display: block;
+  text-align: center;
+}
+.day-picker .request-trigger {
+  margin-inline-start: auto;
+  color: var(--lime);
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
 .forward {
   display: inline-block;
 }

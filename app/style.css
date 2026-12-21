@@ -237,6 +237,11 @@ nav,
   padding: 12px 0;
   border-top: 1px solid var(--line);
 }
+.custom-hours {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
 .slot {
   width: 100%;
   justify-content: space-between;

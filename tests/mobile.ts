@@ -299,6 +299,15 @@ async function main() {
     await button("Use light mode").click();
     await page.reload();
     await expect(root).toHaveAttribute("data-theme", "light");
+    const requestTime = button("Request custom time");
+    await requestTime.click();
+    const modal = page.getByRole("dialog");
+    await expect(
+      modal.getByRole("button", { name: "Continue to WhatsApp" }),
+    ).toBeDisabled();
+    await modal.getByLabel("Start time").fill("00:00");
+    await expect(modal.getByRole("alert")).toContainText("future");
+    await modal.getByRole("button", { name: "Close" }).click();
     const hero = page.locator(".hero img");
     await expect(hero).toHaveAttribute("src", "/cricket.webp");
     await expect
@@ -335,6 +344,36 @@ async function main() {
       page.waitForResponse((r) => r.url().includes("date=" + tomorrow)),
       page.locator("input[type=date]").fill(tomorrow),
     ]);
+    await requestTime.click();
+    await expect(modal.locator("input[type=date]")).toHaveValue(tomorrow);
+    const preferred = modal.getByLabel("Start time"),
+      until = modal.getByLabel("End time");
+    await preferred.fill("05:40");
+    await expect(until).toHaveValue("06:40");
+    const draftRequest = async () =>
+      new URL((await modal.getByRole("link").getAttribute("href"))!);
+    const customMessage = await draftRequest();
+    assert.equal(customMessage.origin, "https://wa.me");
+    assert.equal(customMessage.pathname, "/923001234567");
+    assert.ok(
+      customMessage.searchParams
+        .get("text")
+        ?.includes(tomorrow + " · 5:40 AM – 6:40 AM"),
+    );
+    await until.fill("05:40");
+    await expect(modal.getByRole("alert")).toContainText("different end time");
+    await expect(modal.getByRole("link")).toHaveCount(0);
+    await preferred.fill("23:40");
+    assert.ok(
+      (await draftRequest()).searchParams
+        .get("text")
+        ?.includes(shift(tomorrow, 1) + " 12:40 AM"),
+    );
+    await expect(modal.getByText("Ends the next day")).toBeVisible();
+    await width();
+    await page.keyboard.press("Escape");
+    await expect(modal).toHaveCount(0);
+    assert.equal(await db.booking.count(), 0);
     await page.locator("button.slot:enabled").first().click();
     await expect(button("Continue")).toBeInViewport();
     await expect(page.locator(".selection-bar")).toContainText("Rs 450");

@@ -4,6 +4,7 @@ import { ErrorText, useText, useLive, cash, clock, wa } from "./ui";
 import { type VisitorProps, BookLink, BookingClosed, Help } from "./visitor";
 import { dateOf } from "@/lib/calendar";
 import "./visitor.css";
+import { CustomRequest } from "./custom-request";
 export function Home({ p, date, initial }: VisitorProps) {
   const { t, lang } = useText();
   const { data, error, reload } = useLive(
@@ -89,7 +90,12 @@ export function Home({ p, date, initial }: VisitorProps) {
             )}
           </p>
         )}
-        {action}
+        <div className="hero-actions">
+          {action}
+          {p?.enabled && (
+            <CustomRequest venue={p} today={date} selected={date} />
+          )}
+        </div>
       </section>
       {p?.enabled ? (
         <section className="upcoming">
