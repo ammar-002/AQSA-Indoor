@@ -14,9 +14,10 @@ const inputs = Object.freeze([
   "package.json",
   "package-lock.json",
   "scripts/revision.cjs",
+  "scripts/build.cjs",
 ]);
 // Hash only deployment inputs. Hostinger builds may have no .git directory.
-function revision(root = process.cwd()) {
+function revision(root = process.cwd(), report) {
   const digest = createHash("sha256");
   function add(path) {
     const file = join(root, path);
@@ -33,7 +34,11 @@ function revision(root = process.cwd()) {
         : readFileSync(file);
     digest.update(JSON.stringify([path, data.length])).update(data);
   }
-  for (const path of inputs) add(path);
+  for (const path of inputs) {
+    add(path);
+    // A rolling checkpoint identifies where two builders first diverge.
+    report?.(path, digest.copy().digest("hex").slice(0, 16));
+  }
   return digest.digest("hex");
 }
 module.exports = revision;

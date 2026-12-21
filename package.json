@@ -26,7 +26,7 @@
   "name": "aqsa-indoor",
   "version": "1.0.0",
   "scripts": {
-    "build": "prisma generate && next build --webpack",
+    "build": "node scripts/build.cjs",
     "start": "next start",
     "dev": "next dev --webpack",
     "test": "tsx --env-file=.env --test tests/*.test.ts tests/*.test.mjs",

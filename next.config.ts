@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
-  env: { INDOOR_BUILD_REVISION: require("./scripts/revision.cjs")() },
+  env: {
+    INDOOR_BUILD_REVISION:
+      process.env.INDOOR_BUILD_REVISION ?? require("./scripts/revision.cjs")(),
+  },
   poweredByHeader: false,
   devIndicators: false,
   logging: { incomingRequests: false },
