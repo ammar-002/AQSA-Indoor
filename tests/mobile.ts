@@ -12,7 +12,9 @@ async function main() {
     url.hostname === "127.0.0.1" &&
       url.pathname === "/indoor_test" &&
       process.env.RUN_DB_TESTS === "yes" &&
-      process.env.AUTH_URL === "http://localhost:3000",
+      ["http://localhost:3000", "http://localhost:3001"].includes(
+        process.env.AUTH_URL ?? "",
+      ),
   );
   assert.equal(
     (await db.staff.count()) +
