@@ -1,0 +1,227 @@
+body:has(.console) {
+  max-width: 1380px;
+}
+body:has(.console) header {
+  margin-bottom: 16px;
+}
+.console {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 32px;
+}
+.console nav {
+  align-self: start;
+  top: 14px;
+  display: grid;
+  justify-content: stretch;
+  gap: 6px;
+  border: 1px solid #303a34;
+  background: #171e1a;
+  padding: 12px;
+  border-radius: 18px;
+}
+.console nav button {
+  justify-content: flex-start;
+  gap: 14px;
+  font-size: 16px;
+  border: 0;
+}
+.console nav button[aria-pressed="false"] {
+  background: transparent;
+  color: #bcc9c0;
+}
+.console nav button:hover {
+  box-shadow: inset 0 0 0 1px var(--lime);
+}
+.workspace {
+  min-width: 0;
+}
+.console-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 18px;
+}
+.console-title > div {
+  margin-inline-end: auto;
+}
+.console-title h1 {
+  font-size: 32px;
+  margin: 0;
+  letter-spacing: normal;
+}
+.console-title small {
+  font-size: 13px;
+}
+.console-title button {
+  padding: 9px 12px;
+  font-size: 14px;
+}
+.metrics {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.metrics button {
+  padding: 18px;
+  background: #19211d;
+  border: 1px solid #344039;
+  border-radius: 16px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: start;
+  gap: 10px 4px;
+  --tone: #b1fa52;
+  color: #fff;
+}
+.metrics [data-key="review"] {
+  --tone: #ffbe69;
+}
+.metrics [data-key="due"] {
+  --tone: #83c8fc;
+}
+.metrics [data-key="calendar"] {
+  --tone: #c3adff;
+}
+.metrics button:is([aria-pressed="true"], :hover) {
+  border-color: var(--tone);
+  background: #242e28;
+}
+.metrics span {
+  font-weight: 500;
+  font-size: 14px;
+  color: #d0dad3;
+}
+.metrics strong {
+  font-size: 34px;
+}
+.metrics svg {
+  color: var(--tone);
+}
+.arrival {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 16px 18px;
+  border-inline-start: 3px solid var(--lime);
+  background: #1c2a20;
+  border-radius: 10px;
+  margin: 16px 0;
+}
+.arrival strong {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.arrival > div {
+  min-width: 0;
+}
+.console details:not([open]) {
+  padding: 0;
+  border: 0;
+}
+.console details:not([open]) summary {
+  width: 100%;
+}
+.console article {
+  scroll-margin-top: 20px;
+}
+.console .review-form {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) 1.25fr;
+  align-items: center;
+  gap: 18px;
+  margin-block: 14px;
+}
+.review-form img {
+  max-height: 245px;
+  border-radius: 10px;
+  object-fit: contain;
+}
+.queue-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.queue-heading h2 {
+  font-size: 21px;
+  margin: 12px 0;
+}
+@media (max-width: 960px) {
+  .console {
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .metrics button {
+    padding: 12px;
+    gap: 4px;
+  }
+  .metrics strong {
+    font-size: 26px;
+  }
+}
+@media (max-width: 750px) {
+  .console {
+    display: block;
+  }
+  .console nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 7px 4px calc(7px + env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0;
+    gap: 2px;
+  }
+  .console nav button {
+    flex-direction: column;
+    justify-content: center;
+    font-size: clamp(11px, 3vw, 14px);
+    gap: 4px;
+    padding: 6px 0;
+  }
+  .console nav button:lang(ur) {
+    font-size: 14px;
+  }
+  .console-title h1 {
+    font-size: 25px;
+  }
+  .console-title {
+    margin-bottom: 12px;
+  }
+  .metrics span {
+    font-size: 13px;
+  }
+  .metrics svg {
+    width: 16px;
+  }
+  .arrival {
+    gap: 12px;
+    padding: 12px;
+  }
+  .console .stickybar {
+    bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+  .console .review-form {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .review-form img {
+    max-height: 160px;
+  }
+  .console .row button {
+    font-size: 14px;
+    padding-inline: 10px;
+  }
+  .console :is(button, input, select) {
+    scroll-margin-bottom: 90px;
+  }
+}

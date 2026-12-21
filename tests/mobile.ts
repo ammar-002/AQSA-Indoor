@@ -152,6 +152,17 @@ async function main() {
     await button("Sign in").click();
     await expect(button("Today")).toBeVisible();
     await expect(page.getByText(/Mobile guest/)).toBeVisible();
+    await page.locator('[data-key="review"]').click();
+    await expect(page.locator('[data-key="review"]')).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByText(/Mobile guest/)).toBeVisible();
+    await button("Show all").click();
+    await expect(page.locator('[data-key="review"]')).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     await width();
     page.on("dialog", (d) => d.accept());
     await button("Verify receipt & confirm").click();

@@ -57,6 +57,13 @@ async function main() {
         timeout: 45000,
       });
       await capture(role);
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await capture(role + "Dashboard");
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.getByRole("button", { name: "اردو" }).click();
+      await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+      await capture(role + "Urdu");
+      await page.getByRole("button", { name: "English" }).click();
       for (const view of ["Calendar", "Bookings", "Reports", "Settings"]) {
         const response = page.waitForResponse((r) =>
           r.url().includes("view=" + view.toLowerCase()),

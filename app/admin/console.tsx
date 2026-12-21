@@ -1,5 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
+import "./dashboard.css";
+import { Overview, Icon } from "./overview";
 import { signIn, signOut } from "next-auth/react";
 import { dateOf, type Slot } from "@/lib/calendar";
 import {
@@ -129,174 +131,203 @@ function Console({ today }: { today: string }) {
   };
   if (error === "login") return <Login />;
   return (
-    <>
-      <div className="row">
-        <h2>{tabs.find((a) => a[0] === view)?.[1]}</h2>
-        <button onClick={() => signOut()}>{t("Sign out", "لاگ آؤٹ")}</button>
-      </div>
+    <div className="console">
       <nav>
         {tabs.map(([v, title]) => (
           <button key={v} aria-pressed={view === v} onClick={() => go(v)}>
+            <Icon name={v} />
             {title}
           </button>
         ))}
       </nav>
-      {view !== "today" && (
-        <label>
-          {t("Date", "تاریخ")}
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => {
-              if (e.target.value) {
-                pick(e.target.value);
-                setPage(0);
-              }
-            }}
-          />
-        </label>
-      )}
-      {["bookings", "reports"].includes(view) && (
-        <form
-          key={view}
-          className="panel"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = fields(e.currentTarget);
-            const query = new URLSearchParams();
-            for (const [k, v] of Object.entries(f))
-              if (v) query.set(k === "method" ? "payment" : k, v);
-            setFilter("&" + query);
-            setPage(0);
-          }}
-        >
-          {view === "bookings" ? (
-            <>
-              <label>
-                {t("Name, phone or reference", "نام، فون یا حوالہ")}
-                <input name="search" />
-              </label>
-              <select aria-label={t("Status", "حالت")} name="status">
-                <option value="">{t("All statuses", "تمام حالات")}</option>
-                {[
-                  "held",
-                  "expired",
-                  "review",
-                  "confirmed",
-                  "correction",
-                  "cancelled",
-                  "completed",
-                  "rejected",
-                  "no-show",
-                  "block",
-                ].map((code) => (
-                  <option value={code} key={code}>
-                    <Label code={code} />
-                  </option>
-                ))}
-              </select>
-              <label className="row">
-                <input type="checkbox" name="all" value="yes" />
-                {t("All dates", "تمام تاریخیں")}
-              </label>
-            </>
-          ) : (
-            <>
-              <Methods filter />
-              <label className="row">
-                <input name="monthly" type="checkbox" value="yes" />
-                {t("Whole month", "پورا مہینہ")}
-              </label>
-            </>
-          )}
-          <button>{t("Apply", "لاگو کریں")}</button>
-        </form>
-      )}
-      <ErrorText error={error} />
-      <fieldset className="min-w-0" disabled={submit.busy}>
-        {data && "settings" in data && view === "settings" && (
-          <Configuration data={data} run={run} date={date} />
-        )}
-        {data && "totals" in data && view === "reports" && (
-          <Reports data={data} run={run} />
-        )}
-        {data &&
-          "bookings" in data &&
-          ["today", "calendar", "bookings"].includes(view) && (
-            <>
-              {view !== "bookings" && (
-                <>
-                  <Editor
-                    key={date + (moving?.id || "")}
-                    data={data}
-                    moving={moving}
-                    run={run}
-                    stop={() => move(undefined)}
-                  />
-                  {view === "calendar" && <Recurring run={run} date={date} />}
-                </>
-              )}
-              {!data.plan && (
-                <p>
-                  {t(
-                    "Owner setup required in Settings.",
-                    "ترتیبات میں مالک کی معلومات درکار ہیں۔",
-                  )}
-                </p>
-              )}
-              {view === "today" &&
-                data.bookings
-                  .filter(
-                    (b) => b.status === "confirmed" && b.start > Date.now(),
-                  )
-                  .slice(0, 1)
-                  .map((b) => (
-                    <a className="cta" href={"#" + b.id} key={b.id}>
-                      {t("Next arrival", "اگلی آمد")} · {b.name} ·{" "}
-                      {range(b.start, b.end)}
-                    </a>
-                  ))}
-              {!data.bookings.length && (
-                <p>{t("No bookings found.", "کوئی بکنگ نہیں۔")}</p>
-              )}
-              {[...data.bookings]
-                .sort(
-                  (a, b) =>
-                    Number(b.status === "review") -
-                    Number(a.status === "review"),
-                )
-                .map((b) => (
-                  <VisitCard
-                    key={b.id + b.updated}
-                    b={b}
-                    data={data}
-                    run={run}
-                    move={() => {
-                      go("calendar");
-                      pick(dateOf(b.start));
-                      move(b);
-                      window.scrollTo(0, 0);
-                    }}
-                  />
-                ))}
-              <div className="row">
-                {page > 0 && (
-                  <button onClick={() => setPage(page - 1)}>←</button>
-                )}
-                {data.more && (
-                  <button onClick={() => setPage(page + 1)}>→</button>
-                )}
-              </div>
-            </>
-          )}
-      </fieldset>
-      {(submit.error || notice || submit.busy) && (
-        <div className="stickybar" role="status">
-          <ErrorText error={submit.error} />
-          {submit.busy ? "…" : notice}
+      <section className="workspace">
+        <div className="console-title">
+          <div>
+            <h1>{tabs.find((a) => a[0] === view)?.[1]}</h1>
+            <small>
+              <bdi>{date}</bdi> · {t("Karachi", "کراچی")}
+            </small>
+          </div>
+          <button aria-label={t("Refresh", "تازہ کریں")} onClick={reload}>
+            <Icon name="refresh" />
+          </button>
+          <button onClick={() => signOut()}>{t("Sign out", "لاگ آؤٹ")}</button>
         </div>
-      )}
-    </>
+        {view !== "today" && (
+          <label>
+            {t("Date", "تاریخ")}
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => {
+                if (e.target.value) {
+                  pick(e.target.value);
+                  setPage(0);
+                }
+              }}
+            />
+          </label>
+        )}
+        {["bookings", "reports"].includes(view) && (
+          <form
+            key={view}
+            className="panel"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = fields(e.currentTarget);
+              const query = new URLSearchParams();
+              for (const [k, v] of Object.entries(f))
+                if (v) query.set(k === "method" ? "payment" : k, v);
+              setFilter("&" + query);
+              setPage(0);
+            }}
+          >
+            {view === "bookings" ? (
+              <>
+                <label>
+                  {t("Name, phone or reference", "نام، فون یا حوالہ")}
+                  <input name="search" />
+                </label>
+                <select aria-label={t("Status", "حالت")} name="status">
+                  <option value="">{t("All statuses", "تمام حالات")}</option>
+                  {[
+                    "held",
+                    "expired",
+                    "review",
+                    "confirmed",
+                    "correction",
+                    "cancelled",
+                    "completed",
+                    "rejected",
+                    "no-show",
+                    "block",
+                  ].map((code) => (
+                    <option value={code} key={code}>
+                      <Label code={code} />
+                    </option>
+                  ))}
+                </select>
+                <label className="row">
+                  <input type="checkbox" name="all" value="yes" />
+                  {t("All dates", "تمام تاریخیں")}
+                </label>
+              </>
+            ) : (
+              <>
+                <Methods filter />
+                <label className="row">
+                  <input name="monthly" type="checkbox" value="yes" />
+                  {t("Whole month", "پورا مہینہ")}
+                </label>
+              </>
+            )}
+            <button>{t("Apply", "لاگو کریں")}</button>
+          </form>
+        )}
+        <ErrorText error={error} />
+        <fieldset className="min-w-0" disabled={submit.busy}>
+          {data && "settings" in data && view === "settings" && (
+            <Configuration data={data} run={run} date={date} />
+          )}
+          {data && "totals" in data && view === "reports" && (
+            <Reports data={data} run={run} />
+          )}
+          {data &&
+            "bookings" in data &&
+            ["today", "calendar", "bookings"].includes(view) && (
+              <>
+                {view === "today" && (
+                  <Overview
+                    data={data}
+                    date={date}
+                    filter={filter}
+                    select={(f) => {
+                      setPage(0);
+                      setFilter(f);
+                    }}
+                    open={() => go("calendar")}
+                  />
+                )}
+                {view !== "bookings" && (
+                  <>
+                    <Editor
+                      key={date + (moving?.id || "")}
+                      data={data}
+                      moving={moving}
+                      run={run}
+                      stop={() => move(undefined)}
+                    />
+                    {view === "calendar" && <Recurring run={run} date={date} />}
+                  </>
+                )}
+                {!data.plan && (
+                  <p>
+                    {t(
+                      "Owner setup required in Settings.",
+                      "ترتیبات میں مالک کی معلومات درکار ہیں۔",
+                    )}
+                  </p>
+                )}
+                {view === "today" && (
+                  <div className="queue-heading">
+                    <h2>
+                      {filter === "&focus=review"
+                        ? t("Payment reviews", "ادائیگی کی جانچ")
+                        : filter === "&focus=due"
+                          ? t("Unpaid visits", "بقایا بکنگ")
+                          : filter
+                            ? t("Confirmed today", "آج کی بکنگ")
+                            : t("Booking activity", "بکنگ کی تفصیل")}
+                    </h2>
+                    {filter && (
+                      <button onClick={() => go("today")}>
+                        {t("Show all", "تمام دکھائیں")}
+                      </button>
+                    )}
+                  </div>
+                )}
+                {!data.bookings.length && (
+                  <p>{t("No bookings found.", "کوئی بکنگ نہیں۔")}</p>
+                )}
+                {[...data.bookings]
+                  .sort(
+                    (a, b) =>
+                      Number(b.status === "review") -
+                      Number(a.status === "review"),
+                  )
+                  .map((b) => (
+                    <VisitCard
+                      key={b.id + b.updated}
+                      b={b}
+                      data={data}
+                      run={run}
+                      move={() => {
+                        go("calendar");
+                        pick(dateOf(b.start));
+                        move(b);
+                        window.scrollTo(0, 0);
+                      }}
+                    />
+                  ))}
+                <div className="row">
+                  {page > 0 && (
+                    <button onClick={() => setPage(page - 1)}>←</button>
+                  )}
+                  {data.more && (
+                    <button onClick={() => setPage(page + 1)}>→</button>
+                  )}
+                </div>
+              </>
+            )}
+        </fieldset>
+        {(submit.error || notice || submit.busy) && (
+          <div className="stickybar" role="status">
+            <ErrorText error={submit.error} />
+            {submit.busy ? "…" : notice}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
 function Editor({
@@ -503,25 +534,29 @@ function VisitCard({
       {b.reason && <p>{b.reason}</p>}
       {review && (
         <>
-          <a
-            href={"/api/admin/proof/" + b.proof}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <img
-              className="max-h-80"
-              alt={t("Proof", "ثبوت")}
-              src={"/api/admin/proof/" + b.proof}
-            />
-          </a>
-          <h3>
-            {t("Expected advance", "پیشگی رقم")} {cash(b.advance)}
-          </h3>
-          {payment(
-            "approve",
-            t("Verify receipt & confirm", "وصولی کی تصدیق کریں"),
-            b.advance,
-          )}
+          <div className="review-form">
+            <a
+              href={"/api/admin/proof/" + b.proof}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <img
+                className="max-h-80"
+                alt={t("Proof", "ثبوت")}
+                src={"/api/admin/proof/" + b.proof}
+              />
+            </a>
+            <div>
+              <h3>
+                {t("Expected advance", "پیشگی رقم")} {cash(b.advance)}
+              </h3>
+              {payment(
+                "approve",
+                t("Verify receipt & confirm", "وصولی کی تصدیق کریں"),
+                b.advance,
+              )}
+            </div>
+          </div>
           <div className="row my-3">
             <button onClick={() => reason("correction")}>
               {t("Request correction", "درست ثبوت مانگیں")}
