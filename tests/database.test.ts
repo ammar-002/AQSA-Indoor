@@ -145,7 +145,10 @@ test("MySQL reservation lifecycle", async (t) => {
   });
   await assert.rejects(reserve(guest()));
   assert.equal(await db.receipt.count(), 0);
-  await act("correction", { reason: "Unreadable" });
+  const original = await db.proof.findFirstOrThrow({
+    where: { bookingId: current.id, state: "review" },
+  });
+  await act("correction", { proofId: original.id, reason: "Unreadable" });
   await upload();
   const proofs = await db.proof.findMany();
   for (const proof of proofs) {
@@ -155,14 +158,29 @@ test("MySQL reservation lifecycle", async (t) => {
     );
     await unlink(join(process.env.PROOF_DIR!, proof.id + ".webp"));
   }
-  const pay = { key: randomUUID(), amount: 45000, method: "Bank" };
+  const proofId = proofs.find((p) => p.state === "review")!.id;
+  const pay = { proofId, key: randomUUID(), amount: 45000, method: "Bank" };
+  await assert.rejects(
+    act("approve", { ...pay, proofId: original.id }),
+    /staleProof/,
+  );
   await assert.rejects(act("approve", { ...pay, amount: 100 }));
-  await act("approve", pay);
-  await act("approve", pay);
+  assert.equal(
+    (await db.proof.findUniqueOrThrow({ where: { id: proofId } })).state,
+    "review",
+  );
+  const attempts = [pay, { ...pay, key: randomUUID() }];
+  const results = await Promise.allSettled(
+    attempts.map((p) => act("approve", p)),
+  );
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+  await act(
+    "approve",
+    attempts[results.findIndex((r) => r.status === "fulfilled")],
+  );
   assert.equal(await db.receipt.count(), 1);
   const cash = { key: randomUUID(), amount: 105000, method: "Cash" };
-  await act("collect", cash);
-  await act("collect", cash);
+  await Promise.all([act("collect", cash), act("collect", cash)]);
   assert.equal((await track(token(second.key))).paid, p.base);
   await assert.rejects(act("collect", { ...cash, key: randomUUID() }));
   const admin = { id: manager.id, version: 1 };
@@ -287,11 +305,15 @@ test("MySQL reservation lifecycle", async (t) => {
     queue.bookings.map((row) => row.id),
     [rejectHold.id],
   );
-  await act("reject", { id: rejectHold.id, reason: "Invalid receipt" });
-  assert.equal((await track(token(rejected.key))).status, "rejected");
   const rejectedProof = await db.proof.findFirstOrThrow({
     where: { bookingId: rejectHold.id },
   });
+  await act("reject", {
+    id: rejectHold.id,
+    proofId: rejectedProof.id,
+    reason: "Invalid receipt",
+  });
+  assert.equal((await track(token(rejected.key))).status, "rejected");
   await unlink(join(process.env.PROOF_DIR!, rejectedProof.id + ".webp"));
   const waived = {
     ...walk,

@@ -203,7 +203,7 @@ export async function dashboard(user: Principal, params: URLSearchParams) {
     },
     include: {
       allocations: { select: { amount: true } },
-      proofs: { orderBy: { created: "desc" }, take: 1, select: { id: true } },
+      proofs: { where: { state: "review" }, take: 1, select: { id: true } },
     },
     orderBy: { start: all ? "desc" : "asc" },
     take: 101,

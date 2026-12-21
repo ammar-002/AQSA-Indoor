@@ -697,7 +697,12 @@ function BookingRow({
         " · " +
         t("Enter reason", "وجہ لکھیں"),
     );
-    if (reason) run(action, { id, reason });
+    if (reason)
+      run(action, {
+        id,
+        reason,
+        ...(action === "cancel" ? {} : { proofId: b.proof }),
+      });
   }
   function payment(action: string, label: string, value: number) {
     return (
@@ -706,7 +711,12 @@ function BookingRow({
           e.preventDefault();
           const f = fields(e.currentTarget);
           if (confirm(label + " · " + cash(paisa(f.amount)) + " · " + b.ref))
-            run(action, { id, method: f.method, amount: paisa(f.amount) });
+            run(action, {
+              id,
+              method: f.method,
+              amount: paisa(f.amount),
+              ...(action === "approve" ? { proofId: b.proof } : {}),
+            });
         }}
       >
         <Money value={value} />

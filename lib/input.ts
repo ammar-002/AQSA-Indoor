@@ -115,7 +115,13 @@ export const command = z.discriminatedUnion("action", [
   z.object({ ...target, ...selection, action: z.literal("move") }),
   z.object({
     ...target,
-    action: z.enum(["cancel", "reject", "correction", "reverse"]),
+    action: z.enum(["cancel", "reverse"]),
+    reason: text,
+  }),
+  z.object({
+    ...target,
+    action: z.enum(["reject", "correction"]),
+    proofId: z.uuid(),
     reason: text,
   }),
   z.object({
@@ -125,7 +131,13 @@ export const command = z.discriminatedUnion("action", [
   z.object({
     ...target,
     ...payment,
-    action: z.enum(["approve", "collect", "monthly", "refund"]),
+    action: z.enum(["collect", "monthly", "refund"]),
+  }),
+  z.object({
+    ...target,
+    ...payment,
+    action: z.literal("approve"),
+    proofId: z.uuid(),
   }),
   z.object({
     ...common,

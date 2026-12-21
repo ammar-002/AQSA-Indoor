@@ -205,6 +205,10 @@ const words: Record<string, [string, string]> = {
   cancelled: ["Cancelled", "منسوخ"],
   completed: ["Completed", "مکمل"],
   "no-show": ["No-show", "غیر حاضر"],
+  staleProof: [
+    "This proof has changed. Refresh and review the latest receipt.",
+    "رسید بدل گئی ہے۔ صفحہ تازہ کر کے نئی رسید دیکھیں۔",
+  ],
   conflict: [
     "Availability or price changed. Refresh and check again.",
     "وقت یا قیمت بدل گئی ہے۔ دوبارہ دیکھیں۔",

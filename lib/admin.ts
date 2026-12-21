@@ -182,19 +182,22 @@ export async function execute(user: Principal, data: unknown) {
       return save(c.id);
     }
     if (c.action === "settings" || c.action === "preview") {
-      const reservations = await tx.booking.findMany({
-        where: {
-          end: { gt: new Date(now) },
-          status: { in: ["review", "confirmed", "held", "correction"] },
-        },
-        select: {
-          ref: true,
-          start: true,
-          end: true,
-          status: true,
-          deadline: true,
-        },
-      });
+      const reservations =
+        c.action === "preview" && c.settings.closed.length
+          ? await tx.booking.findMany({
+              where: {
+                end: { gt: new Date(now) },
+                status: { in: ["review", "confirmed", "held", "correction"] },
+              },
+              select: {
+                ref: true,
+                start: true,
+                end: true,
+                status: true,
+                deadline: true,
+              },
+            })
+          : [];
       const conflicts = reservations
         .filter(
           (b) =>
@@ -334,13 +337,13 @@ export async function execute(user: Principal, data: unknown) {
       case "approve":
       case "correction":
       case "reject": {
-        check(status === "review");
+        check(status === "review", "staleProof");
         const reason = "reason" in c ? c.reason : "";
         const changed = await tx.proof.updateMany({
-          where: { bookingId: b.id, state: "review" },
+          where: { id: c.proofId, bookingId: b.id, state: "review" },
           data: { state: c.action, reviewer: actor.id, reason },
         });
-        check(changed.count === 1);
+        check(changed.count === 1, "staleProof");
         if (c.action === "approve") {
           check(
             c.amount >= b.advance && c.amount <= b.total && c.method !== "Cash",
