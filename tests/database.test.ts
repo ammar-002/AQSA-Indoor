@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { schedule } from "../lib/public";
+import { schedule, venue } from "../lib/public";
 import { execute } from "../lib/admin";
 import { dashboard } from "../lib/dashboard";
 import { attach, proofFile } from "../lib/proofs";
@@ -57,7 +57,22 @@ test("MySQL reservation lifecycle", async (t) => {
     ]);
     await db.$disconnect();
   });
+  for (const incomplete of [{ rules: [] }, { accounts: [] }, { base: 0 }]) {
+    await db.ground.update({
+      where: { id: 1 },
+      data: { settings: { ...p, ...incomplete } },
+    });
+    assert.equal((await venue())?.enabled, false);
+    assert.deepEqual(await schedule(dateOf(Date.now()), true), {
+      slots: [],
+      next: null,
+    });
+  }
   await db.ground.update({ where: { id: 1 }, data: { settings: p } });
+  const publicVenue = await venue();
+  assert.equal(publicVenue?.enabled, true);
+  assert.equal(publicVenue.hold, p.hold);
+  assert.equal("accounts" in publicVenue, false);
   const start = midnight(shift(dateOf(Date.now()), 1)) + 600 * minute;
   const guest = () => ({
     starts: [start + 60 * minute],

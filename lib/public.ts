@@ -1,5 +1,17 @@
 import { db, settings, busyPeriods } from "./db";
 import { dateOf, shift, slots as generate, midnight, day } from "./calendar";
+import type { Settings } from "./input";
+
+export function bookingBlocker(
+  p: Settings | undefined,
+): "setup" | "hours" | "pricing" | "payments" | null {
+  if (!p) return "setup";
+  if (!p.rules.some((rule) => rule.kind === "open")) return "hours";
+  if (!p.base && !p.rules.some((rule) => rule.kind === "rate" && rule.price))
+    return "pricing";
+  if (!p.accounts.length) return "payments";
+  return null;
+}
 export async function venue() {
   const p = await settings();
   if (!p) return;
@@ -26,14 +38,16 @@ export async function venue() {
     advance,
     percent,
     terms,
-    enabled: p.accounts.length > 0,
+    enabled: !bookingBlocker(p),
+    length: p.length,
+    hold: p.hold,
   };
 }
 export async function schedule(date: string, next = false) {
   const p = await settings();
   const now = Date.now(),
     today = dateOf(now);
-  if (!p?.accounts.length || date < today || date >= shift(today, p.window))
+  if (!p || bookingBlocker(p) || date < today || date >= shift(today, p.window))
     return { slots: [], next: null };
   const busy = await busyPeriods(db, date, 3);
   const slots = generate(date, p, busy, now).filter((s) => s.start > now);

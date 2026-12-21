@@ -4,6 +4,7 @@ import { dayInput, method } from "./input";
 import { dateOf, midnight, day, shift } from "./calendar";
 import { live, paid } from "./reserve";
 import { z } from "zod";
+import { bookingBlocker } from "./public";
 async function staffSlots(
   date: string,
   p: NonNullable<Awaited<ReturnType<typeof settings>>>,
@@ -43,15 +44,7 @@ export async function dashboard(user: Principal, params: URLSearchParams) {
     p = await settings();
   const base = {
     actor,
-    missing: !p
-      ? ("setup" as const)
-      : !p.rules.some((rule) => rule.kind === "open")
-        ? ("hours" as const)
-        : !p.base && !p.rules.some((rule) => rule.kind === "rate" && rule.price)
-          ? ("pricing" as const)
-          : !p.accounts.length
-            ? ("payments" as const)
-            : null,
+    missing: bookingBlocker(p),
     plan: p
       ? { length: p.length, advance: p.advance, percent: p.percent }
       : null,
