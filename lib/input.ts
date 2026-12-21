@@ -83,7 +83,24 @@ export const password = z
   .refine((s) => Buffer.byteLength(s) <= 72);
 const payment = { amount: money, method };
 const target = { ...common, id: z.cuid() };
+const instant = integer
+  .min(Date.UTC(2000, 0, 1))
+  .max(4102444800000)
+  .multipleOf(60000);
+export const customTime = z.object({ start: instant, end: instant });
 export const command = z.discriminatedUnion("action", [
+  z
+    .object({
+      ...common,
+      ...guest,
+      ...payment,
+      ...customTime.shape,
+      action: z.literal("custom"),
+      expected: money.positive(),
+      override: money.positive().optional(),
+      reason: text.optional(),
+    })
+    .strict(),
   z.object({
     ...common,
     action: z.enum(["settings", "preview"]),

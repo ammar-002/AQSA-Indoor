@@ -30,58 +30,131 @@ export type Plan = {
   percent: boolean;
 };
 export type Slot = Period & { price: number; state: string };
+type Busy = Period & { status: string; deadline: number };
+function rules(p: Plan, date: string) {
+  const weekday = new Date(date).getUTCDay();
+  return p.rules
+    .filter((r) =>
+      [
+        date,
+        String(weekday),
+        "*",
+        ...([0, 6].includes(weekday) ? ["weekend"] : []),
+      ].includes(r.on),
+    )
+    .map((r) => ({
+      ...r,
+      start: midnight(date) + r.start * minute,
+      end: midnight(date) + r.end * minute,
+    }));
+}
+
+function openingsFor(p: Plan, date: string) {
+  const openings = rules(p, date).filter((r) => r.kind === "open");
+  const special = openings.some((r) => r.on === date);
+  return openings.filter((r) => !special || r.on === date);
+}
+function rateAt(all: Rule[], start: number, base: number) {
+  return (
+    all.find(
+      (r) =>
+        r.kind === "rate" &&
+        r.on.length === 10 &&
+        r.start <= start &&
+        start < r.end,
+    )?.price ??
+    all.find((r) => r.kind === "rate" && r.start <= start && start < r.end)
+      ?.price ??
+    base
+  );
+}
+function occupied(busy: Busy[], interval: Period, now: number) {
+  return busy.find(
+    (b) =>
+      overlaps(b, interval) &&
+      (!["held", "correction"].includes(b.status) || b.deadline > now),
+  );
+}
+
+// Split only at schedule boundaries and round once, in paisa.
+export function customSlot(
+  p: Plan,
+  busy: Busy[],
+  start: number,
+  end: number,
+  now: number,
+): Slot | null {
+  if (
+    !Number.isSafeInteger(start) ||
+    !Number.isSafeInteger(end) ||
+    start % minute ||
+    end % minute ||
+    end <= start ||
+    end - start > day ||
+    end <= now ||
+    occupied(busy, { start, end }, now)
+  )
+    return null;
+  const d = dateOf(start);
+  const dates = [shift(d, -1), d, shift(d, 1)];
+  const all = dates
+    .flatMap((date) => rules(p, date))
+    .filter((r) => overlaps(r, { start, end }));
+  if (
+    p.closed.includes(d) ||
+    p.closed.includes(dateOf(end - 1)) ||
+    all.some((r) => r.kind === "break")
+  )
+    return null;
+  const openings = dates.flatMap((date) =>
+    p.closed.includes(date) ? [] : openingsFor(p, date),
+  );
+  const points = [
+    ...new Set([
+      start,
+      end,
+      ...all
+        .flatMap((r) => [r.start, r.end])
+        .filter((t) => t > start && t < end),
+    ]),
+  ].sort((a, b) => a - b);
+  let cost = 0;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1],
+      b = points[i];
+    if (!openings.some((o) => o.start <= a && b <= o.end)) return null;
+    const rate = rateAt(all, a, p.base);
+    if (!rate) return null;
+    cost += rate * ((b - a) / minute);
+  }
+  const price = Math.round(cost / p.length);
+  return price > 0 && price <= 1000000000
+    ? { start, end, price, state: "available" }
+    : null;
+}
+
 export function slots(
   d: string,
   p: Plan,
-  busy: (Period & { status: string; deadline: number })[],
+  busy: Busy[],
   now: number,
   publicSale = true,
 ) {
   const result: Slot[] = [];
-  const rules = (date: string) => {
-    const weekday = new Date(date).getUTCDay();
-    return p.rules
-      .filter((r) =>
-        [
-          date,
-          String(weekday),
-          "*",
-          ...([0, 6].includes(weekday) ? ["weekend"] : []),
-        ].includes(r.on),
-      )
-      .map((r) => ({
-        ...r,
-        start: midnight(date) + r.start * minute,
-        end: midnight(date) + r.end * minute,
-      }));
-  };
-  const all = [...rules(shift(d, -1)), ...rules(d), ...rules(shift(d, 1))];
+  const all = [
+    ...rules(p, shift(d, -1)),
+    ...rules(p, d),
+    ...rules(p, shift(d, 1)),
+  ];
   const step = p.length * minute;
   for (const date of [shift(d, -1), d]) {
-    const openings = rules(date).filter((r) => r.kind === "open");
-    const special = openings.some((r) => r.on === date);
-    for (const o of openings.filter((r) => !special || r.on === date)) {
+    for (const o of openingsFor(p, date)) {
       for (let start = o.start; start + step <= o.end; start += step) {
         if (dateOf(start) !== d) continue;
         const end = start + step,
           interval = { start, end };
-        const price =
-          all.find(
-            (r) =>
-              r.kind === "rate" &&
-              r.on.length === 10 &&
-              r.start <= start &&
-              start < r.end,
-          )?.price ??
-          all.find(
-            (r) => r.kind === "rate" && r.start <= start && start < r.end,
-          )?.price ??
-          p.base;
-        const taken = busy.find(
-          (b) =>
-            overlaps(b, interval) &&
-            (!["held", "correction"].includes(b.status) || b.deadline > now),
-        );
+        const price = rateAt(all, start, p.base);
+        const taken = occupied(busy, interval, now);
         const closed =
           !price ||
           [date, d, dateOf(end - 1)].some((x) => p.closed.includes(x)) ||

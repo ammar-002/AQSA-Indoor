@@ -1,11 +1,11 @@
 ﻿import { auth } from "@/auth";
 import { db, Failure, check, limited, hash } from "@/lib/db";
 import { reserve, track } from "@/lib/reserve";
-import { execute, staff } from "@/lib/admin";
+import { execute, staff, previewCustom } from "@/lib/admin";
 import { dashboard } from "@/lib/dashboard";
 import { changePassword } from "@/lib/account";
 import { schedule } from "@/lib/public";
-import { dayInput, hold } from "@/lib/input";
+import { dayInput, hold, customTime } from "@/lib/input";
 import { dateOf } from "@/lib/calendar";
 import { attach, proofFile } from "@/lib/proofs";
 import { z } from "zod";
@@ -85,6 +85,13 @@ async function handle(
       const session = await auth();
       check(session?.user?.id, "login", 401);
       const actor = { id: session.user.id, version: Number(session.user.name) };
+      if (get && path === "admin/custom") {
+        const { start, end } = customTime.parse({
+          start: Number(params.get("start")),
+          end: Number(params.get("end")),
+        });
+        return json(await previewCustom(actor, start, end));
+      }
       await staff(db, actor);
       if (!get && path === "admin/password") {
         await changePassword(actor, await body(req));

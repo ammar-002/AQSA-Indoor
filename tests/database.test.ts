@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { schedule, venue } from "../lib/public";
-import { execute, staff } from "../lib/admin";
+import { execute, staff, previewCustom } from "../lib/admin";
 import { changePassword } from "../lib/account";
 import bcrypt from "bcryptjs";
 import { limited } from "../lib/db";
@@ -425,6 +425,67 @@ test("MySQL reservation lifecycle", async (t) => {
     (await db.booking.findUniqueOrThrow({ where: { id: current.id } })).total,
     p.base,
   );
+  const exactStart = midnight(shift(dateOf(start), 3)) + 640 * minute;
+  const exactEnd = exactStart + 60 * minute;
+  await assert.rejects(previewCustom(admin, exactStart, exactEnd), /denied/);
+  const { price: calculated } = await previewCustom(boss, exactStart, exactEnd);
+  const custom = {
+    ...guest(),
+    action: "custom",
+    start: exactStart,
+    end: exactEnd,
+    expected: calculated,
+    method: "Cash",
+    amount: 50000,
+    override: 120000,
+    reason: "Owner discount",
+  };
+  const { starts: unused, ...requestTime } = custom;
+  await assert.rejects(execute(admin, requestTime), /denied/);
+  await assert.rejects(reserve(requestTime));
+  await assert.rejects(
+    execute(boss, { ...requestTime, reason: undefined }),
+    /priceReason/,
+  );
+  await assert.rejects(
+    execute(boss, { ...requestTime, expected: calculated + 1 }),
+    /conflict/,
+  );
+  await assert.rejects(
+    execute(boss, { ...requestTime, amount: 120001 }),
+    /advance/,
+  );
+  const booked = await execute(boss, requestTime);
+  assert.deepEqual(await execute(boss, requestTime), booked);
+  const saved = await db.booking.findFirstOrThrow({
+    where: { start: new Date(exactStart) },
+  });
+  assert.equal(+saved.end, exactEnd);
+  assert.equal(saved.total, 120000);
+  assert.equal(saved.advance, 36000);
+  await assert.rejects(
+    previewCustom(boss, exactStart, exactEnd),
+    /unavailableTime/,
+  );
+  await assert.rejects(
+    reserve({
+      ...guest(),
+      starts: [exactStart - 40 * minute],
+      expected: calculated,
+    }),
+  );
+  const adjacent = {
+    ...requestTime,
+    start: exactEnd,
+    end: exactEnd + 60 * minute,
+    override: undefined,
+    amount: calculated,
+  };
+  const concurrent = await Promise.allSettled([
+    execute(boss, { ...adjacent, key: randomUUID() }),
+    execute(boss, { ...adjacent, key: randomUUID() }),
+  ]);
+  assert.equal(concurrent.filter((r) => r.status === "fulfilled").length, 1);
   const disable = { id: manager.id, version: manager.version, active: false };
   await assert.rejects(act("toggle", disable), /denied/);
   await assert.rejects(act("toggle", { ...disable, id: owner.id }, owner));

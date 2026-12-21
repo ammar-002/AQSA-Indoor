@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import {
   calendar,
+  busyPeriods,
   check,
   Failure,
   db,
@@ -11,7 +12,15 @@ import {
   type Tx,
 } from "./db";
 import { command, type Command, type Settings } from "./input";
-import { dateOf, midnight, minute, day, shift, quote } from "./calendar";
+import {
+  dateOf,
+  midnight,
+  minute,
+  day,
+  shift,
+  quote,
+  customSlot,
+} from "./calendar";
 import { identity, live, paid, select, snapshot } from "./reserve";
 export type Principal = { id: string; version: number };
 export async function staff(tx: Tx, user: Principal) {
@@ -22,6 +31,30 @@ export async function staff(tx: Tx, user: Principal) {
   check(actor, "login", 401);
   return actor;
 }
+async function exactSlot(
+  tx: Tx,
+  p: Settings,
+  start: number,
+  end: number,
+  now: number,
+) {
+  const busy = await busyPeriods(tx, dateOf(start), 2);
+  const line = customSlot(p, busy, start, end, now);
+  check(line, "unavailableTime");
+  return line;
+}
+export async function previewCustom(
+  actor: Principal,
+  start: number,
+  end: number,
+) {
+  check((await staff(db, actor)).owner, "denied", 403);
+  const plan = await settings(db);
+  check(plan, "setup");
+  const slot = await exactSlot(db, plan, start, end, Date.now());
+  return { price: slot.price };
+}
+
 async function receipt(
   tx: Tx,
   method: string,
@@ -127,9 +160,15 @@ export async function execute(user: Principal, data: unknown) {
   return locked(async (tx) => {
     const actor = await staff(tx, user);
     if (
-      ["refund", "reverse", "settings", "preview", "staff", "toggle"].includes(
-        c.action,
-      )
+      [
+        "custom",
+        "refund",
+        "reverse",
+        "settings",
+        "preview",
+        "staff",
+        "toggle",
+      ].includes(c.action)
     )
       check(actor.owner, "denied", 403);
     const prior = await tx.audit.findUnique({ where: { key } });
@@ -153,6 +192,14 @@ export async function execute(user: Principal, data: unknown) {
               c.action === "settings" ? c.settings : c,
             ).filter((k) => !["password", "key", "action", "id"].includes(k)),
             ...(c.action === "toggle" ? { active: c.active } : {}),
+            ...(c.action === "custom"
+              ? {
+                  start: c.start,
+                  end: c.end,
+                  quoted: c.expected,
+                  total: c.override ?? c.expected,
+                }
+              : {}),
             ...("reason" in c && c.reason ? { reason: c.reason } : {}),
             ...("amount" in c ? { amount: c.amount, method: c.method } : {}),
             ...("starts" in c ? { starts: c.starts, total: c.expected } : {}),
@@ -254,16 +301,31 @@ export async function execute(user: Principal, data: unknown) {
       );
       return save(r.id);
     }
-    if (c.action === "walk" || c.action === "block" || c.action === "move") {
-      const lines = await select(
-        tx,
-        p,
-        c.starts,
-        now,
-        false,
-        c.action === "move" ? c.id : undefined,
-      );
-      const price = snapshot(lines, p, c.expected);
+    if (
+      c.action === "walk" ||
+      c.action === "block" ||
+      c.action === "move" ||
+      c.action === "custom"
+    ) {
+      const lines =
+        c.action === "custom"
+          ? [await exactSlot(tx, p, c.start, c.end, now)]
+          : await select(
+              tx,
+              p,
+              c.starts,
+              now,
+              false,
+              c.action === "move" ? c.id : undefined,
+            );
+      let expected = c.expected;
+      if (c.action === "custom" && c.override !== undefined) {
+        check(lines[0].price === expected);
+        check(c.reason, "priceReason", 400);
+        expected = c.override;
+        lines[0].price = expected;
+      }
+      const price = snapshot(lines, p, expected);
       check(+price.end > now);
       if (c.action === "move") {
         const b = await tx.booking.findUnique({ where: { id: c.id } });
