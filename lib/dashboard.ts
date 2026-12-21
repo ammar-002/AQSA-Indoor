@@ -109,18 +109,73 @@ export async function dashboard(user: Principal, params: URLSearchParams) {
     return { ...base, totals, receipts };
   }
   const all = view === "bookings" && (search || params.get("all") === "yes");
+  const focus = z
+    .enum(["all", "review", "confirmed", "due"])
+    .parse(params.get("focus") || "all");
+  const window = { start: { lt: range.lt }, end: { gt: range.gte } };
+  const [visits, reviews] =
+    view === "today"
+      ? await Promise.all([
+          db.booking.findMany({
+            where: {
+              ...window,
+              status: { in: ["confirmed", "completed", "no-show"] },
+            },
+            select: {
+              id: true,
+              name: true,
+              status: true,
+              start: true,
+              end: true,
+              total: true,
+              allocations: { select: { amount: true } },
+            },
+            orderBy: { start: "asc" },
+          }),
+          db.booking.count({ where: { status: "review" } }),
+        ])
+      : ([[], 0] as const);
+  const confirmed = visits.filter((v) => v.status === "confirmed");
+  const next = confirmed.find((v) => +v.start > now);
+  const due = visits.filter((v) => paid(v) < v.total);
+  const overview =
+    view === "today"
+      ? {
+          reviews,
+          confirmed: confirmed.length,
+          due: due.length,
+          next: next
+            ? {
+                name: next.name,
+                start: +next.start,
+                end: +next.end,
+                due: Math.max(0, next.total - paid(next)),
+              }
+            : null,
+        }
+      : null;
+  const todayFilters = {
+    all: {
+      OR: [
+        { status: "review" },
+        {
+          ...window,
+          status: { in: ["confirmed", "completed", "no-show", "block"] },
+        },
+        {
+          ...window,
+          status: { in: ["held", "correction"] },
+          deadline: { gt: new Date(now) },
+        },
+      ],
+    },
+    review: { status: "review" },
+    confirmed: { id: { in: confirmed.map((v) => v.id) } },
+    due: { id: { in: due.map((v) => v.id) } },
+  };
   const rows = await db.booking.findMany({
     where: {
-      ...(all
-        ? {}
-        : view === "today"
-          ? {
-              OR: [
-                { status: "review" },
-                { start: { lt: range.lt }, end: { gt: range.gte } },
-              ],
-            }
-          : { start: { lt: range.lt }, end: { gt: range.gte } }),
+      ...(all ? {} : view === "today" ? todayFilters[focus] : window),
       ...(search
         ? {
             OR: [
@@ -173,6 +228,7 @@ export async function dashboard(user: Principal, params: URLSearchParams) {
   return {
     ...base,
     bookings,
+    overview,
     groups,
     more: rows.length > 100,
     slots: p ? await staffSlots(date, p, now, moving) : [],

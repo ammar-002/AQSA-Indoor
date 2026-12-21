@@ -151,6 +151,17 @@ test("MySQL reservation lifecycle", async (t) => {
   assert.equal((await track(token(second.key))).paid, p.base);
   await assert.rejects(act("collect", { ...cash, key: randomUUID() }));
   const admin = { id: manager.id, version: 1 };
+  async function activity(focus: string) {
+    const result = await dashboard(
+      admin,
+      new URLSearchParams({ date: dateOf(start), view: "today", focus }),
+    );
+    assert.ok("bookings" in result && result.overview);
+    assert.ok(!("totals" in result));
+    return result;
+  }
+  assert.equal((await activity("due")).bookings.length, 0);
+  await assert.rejects(activity("invalid"));
   await assert.rejects(
     dashboard(
       admin,
@@ -165,6 +176,11 @@ test("MySQL reservation lifecycle", async (t) => {
     method: "Cash",
   };
   await execute(admin, walk);
+  const outstanding = await activity("due");
+  assert.equal(outstanding.bookings.length, 1);
+  assert.equal(outstanding.overview?.next?.start, start);
+  assert.equal(outstanding.overview?.next?.due, 105000);
+  assert.equal((await activity("confirmed")).bookings.length, 2);
   await assert.rejects(act("move", { starts: [start], expected: p.base }));
   assert.equal((await track(token(second.key))).start, start + 60 * minute);
   await execute(admin, {
@@ -250,6 +266,12 @@ test("MySQL reservation lifecycle", async (t) => {
   const rejected = guest();
   const rejectHold = await reserve(rejected);
   await attach(rejectHold.id, token(rejected.key), request(file));
+  const queue = await activity("review");
+  assert.equal(queue.overview?.reviews, 1);
+  assert.deepEqual(
+    queue.bookings.map((row) => row.id),
+    [rejectHold.id],
+  );
   await act("reject", { id: rejectHold.id, reason: "Invalid receipt" });
   assert.equal((await track(token(rejected.key))).status, "rejected");
   const rejectedProof = await db.proof.findFirstOrThrow({
