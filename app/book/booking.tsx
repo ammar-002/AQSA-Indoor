@@ -211,8 +211,8 @@ export function Book({
             <p>
               {chosen.length
                 ? t(
-                    "Add the next slot for a longer game, or continue.",
-                    "مزید کھیلنے کے لیے اگلا سلاٹ بھی چنیں یا آگے بڑھیں۔",
+                    "Tap a neighbouring time to extend. A separate time replaces your pick.",
+                    "ساتھ والا وقت منتخب کرنے سے دورانیہ بڑھے گا۔ الگ وقت چننے سے پچھلا انتخاب بدل جائے گا۔",
                   )
                 : t(
                     "Tap a free time. You can join consecutive slots.",
@@ -276,7 +276,7 @@ export function Book({
         )}
       </div>
       <div hidden={!checking}>
-        <div className="checkout">
+        <div className="checkout details-step">
           <article>
             <h2>{t("Your booking", "آپ کی بکنگ")}</h2>
             {summary}
@@ -290,8 +290,13 @@ export function Book({
               </strong>{" "}
               {t("to upload your payment receipt.", "ہوں گے۔")}
             </p>
-            <h3>{t("Cancellation terms", "منسوخی کی شرائط")}</h3>
-            <p>{p.terms[lang]}</p>
+            <details className="policy">
+              <summary>
+                {t("Cancellation terms", "منسوخی کی شرائط")}{" "}
+                <span aria-hidden="true">⌄</span>
+              </summary>
+              <p>{p.terms[lang]}</p>
+            </details>
           </article>
           <form
             className="panel"

@@ -388,7 +388,7 @@ export function Slots({
   const lastEnd = slots.find((s) => s.start === last)?.end;
   return (
     <>
-      {chosen.length > 0 && (
+      {inspect && chosen.length > 0 && (
         <p>
           {t(
             "Only consecutive times can be combined. Tap an end to remove it.",
@@ -408,20 +408,23 @@ export function Slots({
             (chosen.length < 96 &&
               lastEnd !== undefined &&
               Math.max(lastEnd, s.end) - Math.min(first, s.start) <= day));
+        const replace = !inspect && !on && !adjacent;
         return (
           <button
             key={s.start}
             type="button"
             className="slot"
             aria-pressed={on}
-            disabled={s.state === "available" ? !valid : !inspect}
+            disabled={s.state === "available" ? !valid && !replace : !inspect}
             onClick={() =>
               s.state !== "available"
                 ? inspect?.(s)
                 : choose(
                     on
                       ? chosen.filter((v) => v !== s.start)
-                      : [...chosen, s.start].sort((a, b) => a - b),
+                      : replace
+                        ? [s.start]
+                        : [...chosen, s.start].sort((a, b) => a - b),
                   )
             }
           >

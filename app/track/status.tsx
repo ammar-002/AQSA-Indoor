@@ -143,6 +143,18 @@ export function Tracking({ secret }: { secret: string }) {
       </div>
       <p>{directions[status]}</p>
       {b.reason && <p className="warn">{b.reason}</p>}
+      <div className="private-link">
+        <div>
+          <strong>{t("Save your booking link", "بکنگ لنک محفوظ کریں")}</strong>
+          <small>
+            {t(
+              "Return here with this link. Keep it private.",
+              "اسی لنک سے واپس آئیں۔ اسے نجی رکھیں۔",
+            )}
+          </small>
+        </div>
+        <Copy privateLink value={location.origin + location.pathname} />
+      </div>
       <div className="checkout">
         <div>
           {paying && (
@@ -272,16 +284,6 @@ export function Tracking({ secret }: { secret: string }) {
                 </div>
               )}
             </dl>
-          </article>
-          <article className="private-link">
-            <h3>{t("Keep your booking link", "بکنگ لنک محفوظ کریں")}</h3>
-            <p>
-              {t(
-                "Use this link to return. Anyone with it can see this booking. Keep it private.",
-                "اسی لنک سے واپس آئیں۔ لنک رکھنے والا بکنگ دیکھ سکتا ہے۔ اسے نجی رکھیں۔",
-              )}
-            </p>
-            <Copy privateLink value={location.origin + location.pathname} />
           </article>
           <Help contact={b.contact} reference={b.ref} />
         </div>

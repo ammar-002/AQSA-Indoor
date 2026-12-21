@@ -332,8 +332,72 @@
   padding: 6px 8px;
   margin-inline-end: 8px;
 }
-.private-link h3 {
-  margin-top: 0;
+.private-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--hint);
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin: 12px 0;
+}
+.private-link small {
+  display: block;
+}
+.private-link button {
+  flex: none;
+}
+.details-step .policy,
+.details-step summary {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+}
+.details-step summary {
+  color: var(--lime);
+  font-size: 15px;
+  min-height: 36px;
+}
+.details-step .policy[open] summary {
+  margin: 0;
+}
+.details-step .policy[open] span {
+  transform: rotate(180deg);
+}
+.visitor-slots .slot {
+  scroll-margin-bottom: 140px;
+}
+@media (max-width: 650px) {
+  .private-link {
+    flex-wrap: wrap;
+  }
+  .private-link button {
+    width: 100%;
+  }
+  .details-step article {
+    padding-block: 10px;
+  }
+  .details-step .play-time {
+    display: flex;
+    gap: 4px 8px;
+    align-items: baseline;
+    flex-wrap: wrap;
+    margin: 6px 0;
+  }
+  .details-step .play-time bdi {
+    font-size: 16px;
+  }
+  .details-step dl {
+    padding: 4px 0;
+  }
+  .details-step dl > div {
+    margin-block: 3px;
+  }
+  .details-step p {
+    margin: 6px 0;
+  }
 }
 @media (max-width: 800px) {
   .guide ol,
@@ -445,9 +509,6 @@
   }
   .landing footer.stickybar {
     justify-content: center;
-  }
-  .landing footer.stickybar > a:first-child {
-    display: none;
   }
   .landing footer.stickybar .cta {
     width: 100%;

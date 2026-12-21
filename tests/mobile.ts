@@ -288,11 +288,17 @@ async function main() {
     await expect(page.locator(".selection-bar")).toContainText("Rs 450");
     await page.locator("button.slot:enabled").nth(1).click();
     await expect(page.locator(".selection-bar")).toContainText("Rs 3,000");
+    await page.locator("button.slot:enabled").nth(4).click();
+    await expect(page.locator("button.slot[aria-pressed=true]")).toHaveCount(1);
+    await expect(page.locator(".selection-bar")).toContainText("Rs 1,500");
     await button("Clear").click();
     await expect(button("Continue")).toHaveCount(0);
     await page.locator("button.slot:enabled").first().click();
     await button("Continue").click();
     await expect(activeStep).toContainText("Details");
+    await page.getByText("Cancellation terms").click();
+    await expect(page.getByText("Test policy")).toBeVisible();
+    await page.getByText("Cancellation terms").click();
     await page.locator("input[name=name]").fill("Mobile guest");
     await page.locator("input[name=phone]").fill("123");
     await button("Reserve and pay").click();
@@ -315,7 +321,15 @@ async function main() {
     await page.waitForURL("**/track/*");
     const trackingUrl = page.url();
     await expect(activeStep).toContainText("Payment");
-    await expect(button("Copy private link")).toBeVisible();
+    await expect(button("Copy private link")).toBeInViewport();
+    await context.grantPermissions(["clipboard-write", "clipboard-read"]);
+    await button("Copy private link").click();
+    await expect(button("Copied ✓")).toBeVisible();
+    assert.ok(
+      await page.evaluate(
+        async () => (await navigator.clipboard.readText()) === location.href,
+      ),
+    );
     await expect(page.getByRole("timer")).toBeVisible();
     await width();
     await expect(
