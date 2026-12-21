@@ -284,8 +284,16 @@ nav,
 }
 .custom-hours {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr));
   gap: 10px;
+  margin-block: 10px;
+}
+.custom-hours label {
+  margin: 0;
+}
+.custom-hours input {
+  padding-inline: 8px;
+  min-height: 44px;
 }
 .slot {
   width: 100%;

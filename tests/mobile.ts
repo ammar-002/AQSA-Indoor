@@ -341,6 +341,15 @@ async function main() {
     await button("اپنی پسند کا وقت مانگیں").click();
     await expect(modal).toBeVisible();
     assert.ok(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    await modal.locator("input[type=time]").first().fill("23:40");
+    assert.ok(
+      await modal
+        .locator("input[type=time]")
+        .evaluateAll(
+          (inputs) =>
+            inputs.length === 2 && inputs.every((el) => el.clientWidth >= 140),
+        ),
+    );
     await page.keyboard.press("Escape");
     expect(
       await page
