@@ -64,29 +64,57 @@ async function main() {
     await owner.getByRole("button", { name: "Sign in" }).click();
     await owner.getByRole("button", { name: "Set up venue" }).click();
     await expect(owner.locator("html")).toHaveAttribute("data-theme", "light");
+    const section = (name: string) =>
+      owner.getByRole("button", { name, exact: true });
+    const status = owner.locator(".edit-status");
+    await expect(status).toContainText("Setup incomplete");
+    await expect(section("Pricing & schedule")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await owner.getByText("+ Schedule rule").click();
-    await owner.getByText("+ Payment account").click();
-    for (const [name, value] of Object.entries({
+    await expect(status).toContainText("Unsaved changes");
+    const fillSettings = async (values: Record<string, string>) => {
+      for (const [name, value] of Object.entries(values)) {
+        await owner.locator("[name=" + name + "]").fill(value);
+      }
+    };
+    await fillSettings({
       base: "1500",
       hold: "10",
       window: "7",
       advance: "450",
       start0: "10:00",
       end0: "20:00",
+    });
+    owner.once("dialog", (dialog) => dialog.dismiss());
+    await section("Today").click();
+    await expect(status).toContainText("Unsaved changes");
+    await section("Payments").click();
+    await owner.getByText("+ Payment account").click();
+    await fillSettings({
       title0: "Test",
       number0: "PRIVATE_PAYOUT_ACCOUNT",
+    });
+    await section("Preview").click();
+    await expect(owner.locator("[name=contact]")).toBeFocused();
+    await expect(section("Venue details")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await fillSettings({
       contact: "03001234567",
       termsen: "Test policy",
       termsur: "ٹیسٹ",
-    })) {
-      await owner.locator("[name=" + name + "]").fill(value);
-    }
+    });
+    await section("Pricing & schedule").click();
     await owner.getByLabel("Preview date").fill(shift(dateOf(Date.now()), 1));
     await expect(owner.locator("[name=base]")).toHaveValue("1500");
     const preview = owner.getByRole("button", { name: "Preview", exact: true });
     const save = owner.getByRole("button", { name: "Save settings" });
     await preview.click();
     await expect(save).toBeVisible();
+    await expect(status).toContainText("Unsaved changes");
     await owner.getByText("+ Special rate").click();
     await expect(save).toHaveCount(0);
     await expect(owner.locator("[name=kind1]")).toHaveValue("rate");
@@ -100,8 +128,30 @@ async function main() {
       .click();
     await expect(save).toHaveCount(0);
     await preview.click();
-    await owner.getByRole("button", { name: "Save settings" }).click();
-    await expect(owner.getByText("Saved")).toBeVisible();
+    await owner.route(
+      "**/api/admin",
+      (route) => route.fulfill({ status: 409, json: { error: "conflict" } }),
+      { times: 1 },
+    );
+    await save.click();
+    await expect(status).toContainText("Save not confirmed");
+    await expect(owner.locator("[name=base]")).toHaveValue("1500");
+    await save.click();
+    await expect(status).toContainText("Saved");
+    await expect(status).not.toContainText("Pending");
+    await section("Manage staff").click();
+    await owner.locator("#staff input[name=login]").fill("draft");
+    await expect(status).toContainText("Staff form not saved");
+    await section("Payments").click();
+    await expect(status).toContainText("Saved");
+    await expect(owner.locator("[name=number0]")).toHaveValue(
+      "PRIVATE_PAYOUT_ACCOUNT",
+    );
+    owner.once("dialog", (dialog) => dialog.accept());
+    await section("Today").click();
+    await expect(
+      owner.getByRole("heading", { name: "Today", exact: true }),
+    ).toBeVisible();
     await owner.close();
     assert.equal(
       (await context.request.get("/api/admin?view=today")).status(),

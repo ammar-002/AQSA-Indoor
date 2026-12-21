@@ -93,6 +93,18 @@ function Console({ today }: { today: string }) {
     [page, setPage] = useState(0);
   const [moving, move] = useState<Visit>(),
     [notice, tell] = useState("");
+  const [edits, setEdits] = useState<string[]>([]);
+  const [action, setAction] = useState("");
+  const dirty = edits.length > 0;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
   const { data, error, reload } = useLive<Daily | Setup | Report>(
     "admin?view=" +
       view +
@@ -102,13 +114,16 @@ function Console({ today }: { today: string }) {
       page +
       filter +
       (moving ? "&moving=" + moving.id : ""),
+    undefined,
+    view === "settings",
   );
   const submit = useSubmit();
   const run: Run = (action, body, done) => {
+    setAction(action);
     tell("");
     submit.send("admin", { ...body, action }, (result) => {
       if (!action.startsWith("preview")) {
-        tell(t("Saved", "محفوظ ہو گیا"));
+        if (view !== "settings") tell(t("Saved", "محفوظ ہو گیا"));
         reload();
       }
       done?.(result as Parameters<NonNullable<typeof done>>[0]);
@@ -121,7 +136,25 @@ function Console({ today }: { today: string }) {
     ["reports", t("Reports", "رپورٹس")],
     ["settings", t("Settings", "ترتیبات")],
   ];
+  function canLeave() {
+    return (
+      !submit.busy &&
+      (!dirty ||
+        window.confirm(
+          t(
+            "Leave Settings and discard your unsaved changes?",
+            "ترتیبات سے نکل کر غیر محفوظ تبدیلیاں ختم کر دیں؟",
+          ),
+        ))
+    );
+  }
   const go = (v: string) => {
+    if (view !== v && !canLeave()) return;
+    if (view !== v) {
+      setEdits([]);
+      submit.clearError();
+      setAction("");
+    }
     window.scrollTo(0, 0);
     viewAs(v);
     pick(today);
@@ -135,7 +168,13 @@ function Console({ today }: { today: string }) {
     <div className="console">
       <nav>
         {tabs.map(([v, title]) => (
-          <button key={v} aria-pressed={view === v} onClick={() => go(v)}>
+          <button
+            key={v}
+            aria-pressed={view === v}
+            aria-current={view === v ? "page" : undefined}
+            disabled={submit.busy}
+            onClick={() => go(v)}
+          >
             <Icon name={v} />
             {title}
           </button>
@@ -146,13 +185,28 @@ function Console({ today }: { today: string }) {
           <div>
             <h1>{tabs.find((a) => a[0] === view)?.[1]}</h1>
             <small>
-              <bdi>{date}</bdi> · {t("Karachi", "کراچی")}
+              {view === "settings" ? (
+                t("Venue management", "گراؤنڈ کا انتظام")
+              ) : (
+                <>
+                  <bdi>{date}</bdi> · {t("Karachi", "کراچی")}
+                </>
+              )}
             </small>
           </div>
-          <button aria-label={t("Refresh", "تازہ کریں")} onClick={reload}>
-            <Icon name="refresh" />
+          {view !== "settings" && (
+            <button aria-label={t("Refresh", "تازہ کریں")} onClick={reload}>
+              <Icon name="refresh" />
+            </button>
+          )}
+          <button
+            disabled={submit.busy}
+            onClick={() => {
+              if (canLeave()) void signOut();
+            }}
+          >
+            {t("Sign out", "لاگ آؤٹ")}
           </button>
-          <button onClick={() => signOut()}>{t("Sign out", "لاگ آؤٹ")}</button>
         </div>
         {view !== "today" && view !== "settings" && (
           <label>
@@ -226,9 +280,22 @@ function Console({ today }: { today: string }) {
           </form>
         )}
         <ErrorText error={error} />
+        {!data && !error && (
+          <p role="status">{t("Loading…", "لوڈ ہو رہا ہے…")}</p>
+        )}
         <fieldset className="min-w-0" disabled={submit.busy}>
           {data && "settings" in data && view === "settings" && (
-            <Configuration data={data} run={run} date={date} />
+            <Configuration
+              data={data}
+              run={run}
+              date={date}
+              edits={edits}
+              setEdits={setEdits}
+              action={action}
+              busy={submit.busy}
+              error={submit.error}
+              clearError={submit.clearError}
+            />
           )}
           {data && "totals" in data && view === "reports" && (
             <Reports data={data} run={run} />
@@ -328,7 +395,7 @@ function Console({ today }: { today: string }) {
               </>
             )}
         </fieldset>
-        {(submit.error || notice || submit.busy) && (
+        {view !== "settings" && (submit.error || notice || submit.busy) && (
           <div className="stickybar" role="status">
             <ErrorText error={submit.error} />
             {submit.busy ? "…" : notice}

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   type Setup,
   type Daily,
@@ -9,9 +9,17 @@ import {
   fields,
   paisa,
 } from "./shared";
-import { Button, GuestFields, cash, clock, useText, Label } from "../ui";
+import {
+  ErrorText,
+  Button,
+  GuestFields,
+  cash,
+  clock,
+  useText,
+  Label,
+} from "../ui";
 import { shift, dateOf } from "@/lib/calendar";
-import type { Settings } from "@/lib/input";
+import { config, type Settings } from "@/lib/input";
 const at = (n: number) =>
   String(Math.floor(n / 60) % 24).padStart(2, "0") +
   ":" +
@@ -163,24 +171,160 @@ export function Configuration({
   data,
   run,
   date: today,
+  edits,
+  setEdits,
+  action,
+  busy,
+  error,
+  clearError,
 }: {
   data: Setup;
   run: Run;
   date: string;
+  edits: string[];
+  setEdits: (value: string[]) => void;
+  action: string;
+  busy: boolean;
+  error: string;
+  clearError: () => void;
 }) {
   const { t } = useText(),
     p = data.settings;
-  const [preview, set] = useState<Reply>(),
+  const sections = [
+    ["hours", t("Pricing & schedule", "قیمت اور شیڈول")],
+    ["venue", t("Venue details", "گراؤنڈ کی تفصیل")],
+    ["payments", t("Payments", "ادائیگیاں")],
+    ["staff", t("Manage staff", "عملے کی ترتیب")],
+  ] as const;
+  const [active, select] = useState("hours"),
+    [preview, set] = useState<Reply>(),
     [date, selectDate] = useState(today),
-    [draft, record] = useState<object>();
-  const invalidate = () => set(undefined);
+    [draft, record] = useState<Settings>(),
+    [savedAt, saved] = useState<number>(),
+    [staffResult, staffSaved] = useState(""),
+    [invalid, flag] = useState(false);
+  const review = useRef<HTMLElement>(null);
+  const staff = active === "staff";
+  const changed = sections.filter(
+    ([id]) => id !== "staff" && edits.includes(id),
+  );
+  const staffAction = action === "toggle" || action === "staff";
+  const failed = error && staff === staffAction;
+  function switchTo(id: string) {
+    select(id);
+    window.scrollTo(0, 0);
+  }
+  function invalidate() {
+    if (!edits.includes(active)) setEdits([...edits, active]);
+    if (staff === staffAction) clearError();
+    if (staff) {
+      staffSaved("");
+      return;
+    }
+    flag(false);
+    set(undefined);
+  }
+  function showProblem(input: HTMLInputElement | HTMLTextAreaElement) {
+    const section = input.closest("[data-editor]");
+    if (section) select(section.id);
+    flag(true);
+    requestAnimationFrame(() => {
+      input.focus();
+      input.scrollIntoView({ block: "center" });
+      input.reportValidity();
+    });
+  }
+  useEffect(() => {
+    if (preview) review.current?.focus();
+  }, [preview]);
+  function statusText() {
+    if (busy)
+      return action === "preview"
+        ? t("Checking slots…", "اوقات دیکھ رہے ہیں…")
+        : t("Saving…", "محفوظ ہو رہا ہے…");
+    if (failed)
+      return action === "preview"
+        ? t("Preview failed", "جائزہ نہیں بن سکا")
+        : t("Save not confirmed", "محفوظ ہونے کی تصدیق نہیں ہوئی");
+    if (staff)
+      return edits.includes("staff")
+        ? t("Staff form not saved", "عملے کا فارم محفوظ نہیں ہوا")
+        : staffResult || t("Staff access", "عملے کی رسائی");
+    if (invalid)
+      return t("Check the highlighted field", "نمایاں خانہ چیک کریں");
+    if (changed.length)
+      return t("Unsaved changes", "تبدیلیاں محفوظ نہیں ہوئیں");
+    if (savedAt) return t("Saved", "محفوظ ہو گیا") + " · " + clock(savedAt);
+    return p
+      ? t("No changes", "کوئی تبدیلی نہیں")
+      : t("Setup incomplete", "ترتیبات نامکمل ہیں");
+  }
   return (
     <>
+      <div
+        className="section-picker"
+        role="group"
+        aria-label={t("Settings sections", "ترتیبات کے حصے")}
+      >
+        {sections.map(([id, title], index) => (
+          <button
+            key={id}
+            type="button"
+            aria-controls={id}
+            aria-pressed={active === id}
+            onClick={() => switchTo(id)}
+          >
+            <span aria-hidden="true">{index + 1}</span>
+            {title}
+            {edits.includes(id) && <i aria-hidden="true" />}
+          </button>
+        ))}
+      </div>
+      <div className="edit-status" role="status" aria-live="polite">
+        <div className="row">
+          <strong>{sections.find(([id]) => id === active)?.[1]}</strong>
+          <b
+            className={
+              failed ||
+              (invalid && !staff) ||
+              edits.includes(active) ||
+              (!staff && changed.length)
+                ? "warn"
+                : "accent"
+            }
+          >
+            {statusText()}
+          </b>
+        </div>
+        {changed.length > 0 && (
+          <small>
+            {t("Pending", "باقی")} ·{" "}
+            {changed.map(([, title]) => title).join(" / ")}
+          </small>
+        )}
+        {failed && <ErrorText error={error} />}
+      </div>
       <form
         className="venue-settings"
-        onChange={invalidate}
+        hidden={staff}
+        noValidate
+        onChange={(e) => {
+          if (
+            !(e.target instanceof HTMLInputElement) ||
+            e.target.name !== "previewDate"
+          )
+            invalidate();
+        }}
         onSubmit={(e) => {
           e.preventDefault();
+          const form = e.currentTarget;
+          const problem = form.querySelector<
+            HTMLInputElement | HTMLTextAreaElement
+          >("input:invalid,textarea:invalid");
+          if (problem) {
+            showProblem(problem);
+            return;
+          }
           const f = fields(e.currentTarget);
           const rules = [],
             accounts = [];
@@ -225,35 +369,67 @@ export function Configuration({
             map: f.map || undefined,
             closed: f.closed.split(/[\s,]+/).filter(Boolean),
           };
-          record(settings);
-          run("preview", { settings, date }, set);
+
+          const checked = config.safeParse(settings);
+          if (!checked.success) {
+            const [key, index, field] = checked.error.issues[0].path;
+            const name =
+              key === "accounts"
+                ? String(field || "title") + String(index ?? 0)
+                : key === "rules"
+                  ? "start" + String(index ?? 0)
+                  : ["address", "terms", "facilities", "hours"].includes(
+                        String(key),
+                      )
+                    ? String(key) + String(index ?? "en")
+                    : String(key ?? "advance");
+            const input = form.elements.namedItem(name);
+            if (
+              input instanceof HTMLInputElement ||
+              input instanceof HTMLTextAreaElement
+            ) {
+              input.setCustomValidity(
+                key === "contact"
+                  ? t(
+                      "Enter a Pakistani mobile number, for example 03001234567.",
+                      "پاکستانی موبائل نمبر لکھیں، مثال 03001234567۔",
+                    )
+                  : key === undefined
+                    ? t(
+                        "Percentage cannot exceed 100.",
+                        "فیصد 100 سے زیادہ نہیں ہو سکتا۔",
+                      )
+                    : key === "gallery" || key === "map"
+                      ? t(
+                          "Use a full link starting with https://",
+                          "مکمل https:// لنک درج کریں۔",
+                        )
+                      : t(
+                          "Check this value. Enter valid details before previewing.",
+                          "درست معلومات درج کریں۔",
+                        ),
+              );
+              form.addEventListener(
+                "input",
+                () => input.setCustomValidity(""),
+                { once: true },
+              );
+              showProblem(input);
+            }
+            return;
+          }
+          flag(false);
+          record(checked.data);
+          run("preview", { settings: checked.data, date }, set);
         }}
       >
-        <div className="setting-actions">
-          {[
-            ["hours", t("Pricing & schedule", "قیمت اور شیڈول")],
-            ["venue", t("Venue details", "گراؤنڈ کی تفصیل")],
-            ["payments", t("Payments", "ادائیگیاں")],
-            ["staff", t("Manage staff", "عملے کی ترتیب")],
-          ].map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => {
-                const panel = document.getElementById(id);
-                if (panel instanceof HTMLDetailsElement) {
-                  panel.open = true;
-                  panel.querySelector("summary")?.focus();
-                  panel.scrollIntoView({ block: "start" });
-                }
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <details id="hours" open={!p}>
-          <summary>{t("Hours & rates", "اوقات اور نرخ")}</summary>
+        <section
+          className="panel"
+          data-editor
+          id="hours"
+          hidden={active !== "hours"}
+        >
+          <h2>{t("Hours & rates", "اوقات اور نرخ")}</h2>
           <p>
             {t(
               "Set a standard price for each slot. Add a special rate for days or hours that cost more or less.",
@@ -348,9 +524,20 @@ export function Configuration({
             {t("Closed dates", "بند تاریخیں")} (YYYY-MM-DD)
             <textarea name="closed" defaultValue={p?.closed.join("\n")} />
           </label>
-        </details>
-        <details id="venue" open={!p}>
-          <summary>{t("Venue & policy", "مقام اور شرائط")}</summary>
+        </section>
+        <section
+          className="panel"
+          data-editor
+          id="venue"
+          hidden={active !== "venue"}
+        >
+          <h2>{t("Venue & policy", "مقام اور شرائط")}</h2>
+          <p>
+            {t(
+              "Enter WhatsApp and your cancellation policy in both languages. Other details are optional. Fill both languages for each detail you add.",
+              "واٹس ایپ نمبر اور دونوں زبانوں میں منسوخی کی شرائط لکھیں۔ باقی تفصیل اختیاری ہے، ہر تفصیل دونوں زبانوں میں لکھیں۔",
+            )}
+          </p>
           <label>
             WhatsApp
             <input name="contact" required defaultValue={p?.contact} />
@@ -394,9 +581,20 @@ export function Configuration({
             )}
             <textarea name="gallery" defaultValue={p?.gallery.join("\n")} />
           </label>
-        </details>
-        <details id="payments" open={!p}>
-          <summary>{t("Payment accounts", "ادائیگی کے اکاؤنٹس")}</summary>
+        </section>
+        <section
+          className="panel"
+          data-editor
+          id="payments"
+          hidden={active !== "payments"}
+        >
+          <h2>{t("Payment accounts", "ادائیگی کے اکاؤنٹس")}</h2>
+          <p>
+            {t(
+              "Customers need a payment account to book online. Removing all accounts closes online booking.",
+              "آن لائن بکنگ کے لیے ادائیگی کا اکاؤنٹ ضروری ہے۔ تمام اکاؤنٹ ہٹانے سے آن لائن بکنگ بند ہو جائے گی۔",
+            )}
+          </p>
           <Rows<Settings["accounts"][number]>
             invalidate={invalidate}
             title={t("Payment account", "ادائیگی اکاؤنٹ")}
@@ -423,21 +621,69 @@ export function Configuration({
               </>
             )}
           />
-        </details>
+        </section>
+
+        <div className="row editor-next">
+          {active !== "hours" && (
+            <button
+              type="button"
+              onClick={() => switchTo(active === "venue" ? "hours" : "venue")}
+            >
+              {t("Back", "واپس")}
+            </button>
+          )}
+          {active !== "payments" && (
+            <button
+              type="button"
+              onClick={() =>
+                switchTo(active === "hours" ? "venue" : "payments")
+              }
+            >
+              {t("Next", "اگلا")} · {sections[active === "hours" ? 1 : 2][1]}
+            </button>
+          )}
+        </div>
+        <p>
+          {t(
+            "Preview the selected day, then save all venue changes together. Staff access is managed separately.",
+            "منتخب دن کا جائزہ لیں، پھر گراؤنڈ کی تمام تبدیلیاں اکٹھی محفوظ کریں۔ عملے کی رسائی الگ ہے۔",
+          )}
+        </p>
         <div className="setting-actions">
           <label>
             {t("Preview date", "جائزے کی تاریخ")}
             <input
+              name="previewDate"
               type="date"
               required
               value={date}
-              onChange={(e) => selectDate(e.target.value)}
+              onChange={(e) => {
+                selectDate(e.target.value);
+                set(undefined);
+                flag(false);
+              }}
             />
           </label>
           <Button primary>{t("Preview", "جائزہ")}</Button>
         </div>
         {preview && (
-          <article>
+          <article ref={review} tabIndex={-1} className="review-settings">
+            <strong>
+              {t("Preview only", "صرف جائزہ")} · <bdi>{date}</bdi>
+            </strong>
+            <p>
+              {t(
+                "Saving updates the venue schedule across all dates.",
+                "محفوظ کرنے سے تمام تاریخوں پر تبدیلی لاگو ہوگی۔",
+              )}
+            </p>
+            {draft && (
+              <p>
+                {cash(draft.base)} / {draft.length} {t("min", "منٹ")} ·{" "}
+                {draft.accounts.length}{" "}
+                {t("payment accounts", "ادائیگی اکاؤنٹس")}
+              </p>
+            )}
             <h3>
               {t(
                 "Check slots before saving",
@@ -463,10 +709,16 @@ export function Configuration({
               </p>
             ))}
             <Button
+              disabled={!changed.length && !!p}
               primary
               type="button"
               onClick={() =>
-                run("settings", { settings: draft, date }, () => set(undefined))
+                run("settings", { settings: draft, date }, () => {
+                  set(undefined);
+                  setEdits(edits.filter((id) => id === "staff"));
+                  saved(Date.now());
+                  window.scrollTo(0, 0);
+                })
               }
             >
               {t("Save settings", "محفوظ کریں")}
@@ -474,24 +726,37 @@ export function Configuration({
           </article>
         )}
       </form>
-      <details id="staff">
-        <summary>{t("Staff", "عملہ")}</summary>
+      <section id="staff" className="panel" hidden={!staff}>
+        <h2>{t("Staff", "عملہ")}</h2>
         {data.staff.map((s) => (
           <div key={s.id} className="row my-2">
             {s.login} {s.owner ? "★" : ""}
             {s.id !== data.actor.id && (
-              <button onClick={() => run("toggle", { id: s.id })}>
+              <button
+                onClick={() =>
+                  run("toggle", { id: s.id }, () =>
+                    staffSaved(
+                      t("Staff access updated", "عملے کی رسائی تبدیل ہو گئی"),
+                    ),
+                  )
+                }
+              >
                 {s.active ? t("Disable", "بند کریں") : t("Enable", "فعال کریں")}
               </button>
             )}
           </div>
         ))}
         <form
+          onChange={invalidate}
           onSubmit={(e) => {
             e.preventDefault();
             const form = e.currentTarget,
               f = fields(form);
-            run("staff", { ...f, owner: !!f.owner }, () => form.reset());
+            run("staff", { ...f, owner: !!f.owner }, () => {
+              form.reset();
+              setEdits(edits.filter((id) => id !== "staff"));
+              staffSaved(t("Staff member added", "عملہ شامل ہو گیا"));
+            });
           }}
         >
           <label>
@@ -514,7 +779,7 @@ export function Configuration({
           </label>
           <button>{t("Add staff", "عملہ شامل کریں")}</button>
         </form>
-      </details>
+      </section>
       <p>
         {t(
           "Install from your browser menu or Share → Add to Home Screen.",

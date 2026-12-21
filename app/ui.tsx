@@ -267,7 +267,7 @@ export async function api<T>(
   if (!res.ok) throw Error(data.error || "server");
   return data;
 }
-export function useLive<T>(path: string, initial?: T) {
+export function useLive<T>(path: string, initial?: T, retainDraft = false) {
   const [source, sourceIs] = useState(path),
     [data, set] = useState(initial),
     [error, fail] = useState(""),
@@ -288,7 +288,8 @@ export function useLive<T>(path: string, initial?: T) {
         .catch((e) => {
           if (active && id === seq) {
             fail(e.message);
-            set(undefined);
+            if (!retainDraft || ["login", "denied"].includes(e.message))
+              set(undefined);
           }
         });
     }
@@ -302,7 +303,7 @@ export function useLive<T>(path: string, initial?: T) {
       window.removeEventListener("focus", load);
       window.removeEventListener("online", load);
     };
-  }, [path, rev]);
+  }, [path, rev, retainDraft]);
   return {
     data: source === path ? data : undefined,
     error,
@@ -334,7 +335,7 @@ export function useSubmit() {
       set(false);
     }
   }
-  return { send, busy, error };
+  return { send, busy, error, clearError: () => fail("") };
 }
 export function GuestFields() {
   const { t } = useText();

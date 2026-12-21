@@ -8,6 +8,8 @@ Use the sun or moon in the header to switch themes. A preference cookie keeps th
 
 Owners can open **Set up venue** from Today or use **Settings**. Under **Hours & rates**, add an opening schedule, then use **Special rate** for price overrides and **Break** for downtime. The Saturday and Sunday option excludes Friday. Changing the preview date keeps the draft. Preview the slots again after any edit before saving.
 
+The highlighted section and status bar show what you are editing. **Pending** lists unsaved venue sections. **Preview** checks all three venue sections without publishing them. **Save settings** publishes them together and shows a confirmation time after the server responds. If confirmation fails, keep the form open and retry. Staff access changes are separate. Drafts stay in the open page and are lost if you confirm leaving or your session expires.
+
 ## Local setup
 
 Use Node.js 24, npm, MySQL 8.4 with InnoDB and a database dedicated to this app. Install Chrome for browser tests. Run `npm ci` from the repository root. On Windows with PowerShell use `npm.cmd` and `npx.cmd` if local script execution is restricted.
