@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import "./dashboard.css";
+import { AccountSecurity } from "./security";
 import { Overview, Icon } from "./overview";
 import { signIn, signOut } from "next-auth/react";
 import { dateOf, shift, type Slot } from "@/lib/calendar";
@@ -31,7 +32,7 @@ import {
   Reason,
 } from "./shared";
 import { Configuration, Recurring } from "./settings";
-function Login() {
+function Login({ changed = false }: { changed?: boolean }) {
   const { t } = useText(),
     [error, fail] = useState(false);
   return (
@@ -52,6 +53,14 @@ function Login() {
       }}
     >
       <h2>{t("Staff sign in", "عملے کا لاگ ان")}</h2>
+      {changed && (
+        <span role="status">
+          {t(
+            "Password changed. All sessions ended. Sign in again.",
+            "پاس ورڈ تبدیل ہو گیا۔ تمام سیشن ختم ہو گئے۔ دوبارہ لاگ ان کریں۔",
+          )}
+        </span>
+      )}
       <label>
         {t("Username", "صارف کا نام")}
         <input name="login" required autoComplete="username" />
@@ -97,6 +106,7 @@ function Console({ today }: { today: string }) {
   const [edits, setEdits] = useState<string[]>([]);
   const [initialSection, openSection] = useState("hours");
   const [action, setAction] = useState("");
+  const [changed, setChanged] = useState(false);
   const dirty = edits.length > 0;
   useEffect(() => {
     if (!dirty) return;
@@ -172,7 +182,7 @@ function Console({ today }: { today: string }) {
     setPage(0);
     tell("");
   }
-  if (error === "login") return <Login />;
+  if (changed || error === "login") return <Login changed={changed} />;
   return (
     <div className="console">
       <nav aria-label={t("Admin panel", "انتظامی پینل")}>
@@ -220,6 +230,13 @@ function Console({ today }: { today: string }) {
               <Icon name="refresh" />
             </button>
           )}
+          <AccountSecurity
+            canLeave={canLeave}
+            onChanged={() => {
+              setEdits([]);
+              setChanged(true);
+            }}
+          />
           <button
             disabled={submit.busy}
             onClick={() => {

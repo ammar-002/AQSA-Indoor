@@ -1,6 +1,9 @@
 import { PrismaClient } from "@prisma/client";
 import { schedule, venue } from "../lib/public";
-import { execute } from "../lib/admin";
+import { execute, staff } from "../lib/admin";
+import { changePassword } from "../lib/account";
+import bcrypt from "bcryptjs";
+import { limited } from "../lib/db";
 import { dashboard } from "../lib/dashboard";
 import { attach, proofFile } from "../lib/proofs";
 import sharp from "sharp";
@@ -145,10 +148,10 @@ test("MySQL reservation lifecycle", async (t) => {
   });
   await assert.rejects(reserve(guest()));
   assert.equal(await db.receipt.count(), 0);
-  const original = await db.proof.findFirstOrThrow({
+  const originalProof = await db.proof.findFirstOrThrow({
     where: { bookingId: current.id, state: "review" },
   });
-  await act("correction", { proofId: original.id, reason: "Unreadable" });
+  await act("correction", { proofId: originalProof.id, reason: "Unreadable" });
   await upload();
   const proofs = await db.proof.findMany();
   for (const proof of proofs) {
@@ -161,7 +164,7 @@ test("MySQL reservation lifecycle", async (t) => {
   const proofId = proofs.find((p) => p.state === "review")!.id;
   const pay = { proofId, key: randomUUID(), amount: 45000, method: "Bank" };
   await assert.rejects(
-    act("approve", { ...pay, proofId: original.id }),
+    act("approve", { ...pay, proofId: originalProof.id }),
     /staleProof/,
   );
   await assert.rejects(act("approve", { ...pay, amount: 100 }));
@@ -170,13 +173,13 @@ test("MySQL reservation lifecycle", async (t) => {
     "review",
   );
   const attempts = [pay, { ...pay, key: randomUUID() }];
-  const results = await Promise.allSettled(
+  const approvals = await Promise.allSettled(
     attempts.map((p) => act("approve", p)),
   );
-  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+  assert.equal(approvals.filter((r) => r.status === "fulfilled").length, 1);
   await act(
     "approve",
-    attempts[results.findIndex((r) => r.status === "fulfilled")],
+    attempts[approvals.findIndex((r) => r.status === "fulfilled")],
   );
   assert.equal(await db.receipt.count(), 1);
   const cash = { key: randomUUID(), amount: 105000, method: "Cash" };
@@ -355,6 +358,56 @@ test("MySQL reservation lifecycle", async (t) => {
     where: { login: "newuser" },
   });
   assert.notEqual(newStaff.password, newLogin.password);
+  const principal = { id: newStaff.id, version: newStaff.version };
+  const credentials = {
+    currentPassword: newLogin.password,
+    newPassword: randomUUID(),
+  };
+  const change = (overrides: Record<string, string>) =>
+    changePassword(principal, { ...credentials, ...overrides });
+  await assert.rejects(change({ id: owner.id }));
+  await assert.rejects(change({ newPassword: "短".repeat(25) }));
+  await assert.rejects(
+    change({ newPassword: " ".repeat(12) }),
+    /passwordLength/,
+  );
+  await assert.rejects(
+    change({ newPassword: newLogin.password }),
+    /samePassword/,
+  );
+  await assert.rejects(
+    change({ currentPassword: randomUUID() }),
+    /wrongPassword/,
+  );
+  const choices = [credentials.newPassword, randomUUID()];
+  const changes = await Promise.allSettled(
+    choices.map((newPassword) => change({ newPassword })),
+  );
+  assert.equal(changes.filter((r) => r.status === "fulfilled").length, 1);
+  const updated = await db.staff.findUniqueOrThrow({
+    where: { id: newStaff.id },
+  });
+  assert.equal(updated.version, newStaff.version + 1);
+  assert.ok(
+    await bcrypt.compare(
+      choices[changes.findIndex((r) => r.status === "fulfilled")],
+      updated.password,
+    ),
+  );
+  assert.equal(
+    await bcrypt.compare(newLogin.password, updated.password),
+    false,
+  );
+  await assert.rejects(staff(db, principal), /login/);
+  await assert.rejects(change({}), /login/);
+  const events = await db.audit.findMany({
+    where: { actor: newStaff.id, action: "passwordChanged" },
+  });
+  assert.equal(events.length, 1);
+  assert.deepEqual(events[0].changes, { sessionsRevoked: true });
+  const subject = randomUUID();
+  await Promise.all([limited(subject, 2), limited(subject, 2)]);
+  await assert.rejects(limited(subject, 2), /slow/);
   const closing = {
     action: "settings",
     settings: { ...p, closed: [from], base: p.base + 100 },

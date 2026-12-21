@@ -205,6 +205,13 @@ const words: Record<string, [string, string]> = {
   cancelled: ["Cancelled", "منسوخ"],
   completed: ["Completed", "مکمل"],
   "no-show": ["No-show", "غیر حاضر"],
+  wrongPassword: ["Current password is incorrect.", "موجودہ پاس ورڈ غلط ہے۔"],
+  samePassword: ["Choose a different password.", "دوسرا پاس ورڈ منتخب کریں۔"],
+  passwordLength: [
+    "Use at least 12 characters excluding outer spaces and at most 72 bytes.",
+    "کم از کم ۱۲ حروف اور زیادہ سے زیادہ ۷۲ بائٹس استعمال کریں۔",
+  ],
+  mismatch: ["New passwords do not match.", "نئے پاس ورڈ ایک جیسے نہیں ہیں۔"],
   staleProof: [
     "This proof has changed. Refresh and review the latest receipt.",
     "رسید بدل گئی ہے۔ صفحہ تازہ کر کے نئی رسید دیکھیں۔",

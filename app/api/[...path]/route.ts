@@ -3,6 +3,7 @@ import { db, Failure, check, limited, hash } from "@/lib/db";
 import { reserve, track } from "@/lib/reserve";
 import { execute, staff } from "@/lib/admin";
 import { dashboard } from "@/lib/dashboard";
+import { changePassword } from "@/lib/account";
 import { schedule } from "@/lib/public";
 import { dayInput, hold } from "@/lib/input";
 import { dateOf } from "@/lib/calendar";
@@ -85,6 +86,10 @@ async function handle(
       check(session?.user?.id, "login", 401);
       const actor = { id: session.user.id, version: Number(session.user.name) };
       await staff(db, actor);
+      if (!get && path === "admin/password") {
+        await changePassword(actor, await body(req));
+        return json({ ok: true });
+      }
       if (get && parts[1] === "proof" && parts.length === 3)
         return new Response(new Uint8Array(await proofFile(parts[2])), {
           headers: { ...headers, "Content-Type": "image/webp" },

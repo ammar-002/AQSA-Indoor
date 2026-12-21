@@ -26,7 +26,7 @@ async function main() {
   const original = await db.ground.findUniqueOrThrow({ where: { id: 1 } });
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   try {
-    const pass = randomUUID();
+    let pass = randomUUID();
     await db.staff.create({
       data: {
         login: "mobiletest",
@@ -220,6 +220,58 @@ async function main() {
     await expect(
       owner.getByRole("heading", { name: "Today", exact: true }),
     ).toBeVisible();
+    const oldSession = await browser.newContext({
+      baseURL: process.env.AUTH_URL,
+      storageState: await owner.context().storageState(),
+    });
+    const endpoint = "/api/admin/password";
+    assert.equal(
+      (
+        await context.request.post(endpoint, {
+          headers: { Origin: new URL(process.env.AUTH_URL!).origin },
+          data: {},
+        })
+      ).status(),
+      401,
+    );
+    assert.equal(
+      (
+        await oldSession.request.post(endpoint, {
+          headers: { Origin: "https://example.org" },
+          data: {},
+        })
+      ).status(),
+      403,
+    );
+    await section("Password").click();
+    const current = owner.locator("[name=currentPassword]");
+    const next = owner.locator("[name=newPassword]");
+    const confirm = owner.locator("[name=confirmPassword]");
+    const savePassword = section("Save password");
+    await current.fill(pass);
+    await owner.keyboard.press("Escape");
+    await section("Password").click();
+    await expect(current).toHaveValue("");
+    await current.fill(randomUUID());
+    const replacement = randomUUID();
+    await next.fill(replacement);
+    await confirm.fill(randomUUID());
+    await savePassword.click();
+    await expect(owner.getByText("New passwords do not match.")).toBeVisible();
+    await confirm.fill(replacement);
+    await savePassword.click();
+    await expect(
+      owner.getByText("Current password is incorrect."),
+    ).toBeVisible();
+    await current.fill(pass);
+    await savePassword.click();
+    await expect(owner.getByText(/Password changed/)).toBeVisible();
+    assert.equal(
+      (await oldSession.request.get("/api/admin?view=today")).status(),
+      401,
+    );
+    await oldSession.close();
+    pass = replacement;
     await owner.close();
     assert.equal(
       (await context.request.get("/api/admin?view=today")).status(),

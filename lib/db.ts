@@ -28,11 +28,22 @@ export const token = (key: string) =>
 export async function limited(subject: string, max: number) {
   const bucket = Math.floor(Date.now() / 600000);
   const id = hash(subject + ":" + bucket);
-  const row = await db.throttle.upsert({
-    where: { id },
-    create: { id, hits: 1, expires: new Date((bucket + 1) * 600000) },
-    update: { hits: { increment: 1 } },
-  });
+  const update = { hits: { increment: 1 } };
+  const row = await db.throttle
+    .upsert({
+      where: { id },
+      create: { id, hits: 1, expires: new Date((bucket + 1) * 600000) },
+      update,
+    })
+    .catch((error: unknown) => {
+      // Two requests can create the same MySQL bucket concurrently.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      )
+        return db.throttle.update({ where: { id }, data: update });
+      throw error;
+    });
   if (Math.random() < 0.02)
     await db.throttle.deleteMany({ where: { expires: { lt: new Date() } } });
   check(row.hits <= max, "slow", 429);

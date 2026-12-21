@@ -116,7 +116,23 @@ body:has(.console) header button {
   gap: 8px;
   flex-wrap: wrap;
 }
+.account-dialog {
+  margin: auto;
+  width: min(410px, 94vw);
+  max-height: 92dvh;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 16px;
+}
+.account-dialog::backdrop {
+  background: #051810a8;
+}
+.account-dialog form {
+  display: grid;
+  gap: 12px;
+}
 .console-title {
+  flex-wrap: wrap;
   margin-bottom: 14px;
 }
 .console-title > div {
