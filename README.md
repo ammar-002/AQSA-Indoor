@@ -85,3 +85,24 @@ This repository contains local code and deployment instructions. The subscriptio
 7. Automatic proof deletion is disabled pending owner approval. Agree access, retention, backup expiry and manual deletion procedures before launch.
 
 See [the product requirements](PRD.md) for the full acceptance checklist.
+## Isolated local demo
+
+The demo runs on http://127.0.0.1:3100 with a separate database, signing secret and proof directory. Use fictional information only. The review queue contains an app icon as a deliberately simulated receipt. WhatsApp clicks are disabled in this preview. Avoid real payment details and customer numbers.
+
+For a fresh installation, provision an empty local database named indoor_demo, create a private .env.demo using the local setup variables above, set AUTH_URL to http://127.0.0.1:3100 and add INDOOR_DEMO=1. Set DATABASE_URL to the demo database on 127.0.0.1. In a dedicated PowerShell window, load those values into the current process before running Prisma. The file uses unquoted KEY=value entries.
+
+~~~powershell
+Get-Content .env.demo | ForEach-Object {
+  $key, $value = $_ -split '=', 2
+  [Environment]::SetEnvironmentVariable($key, $value, 'Process')
+}
+# First installation only, after checking that the datasource is indoor_demo
+npx.cmd prisma migrate deploy
+npx.cmd tsx scripts/demo.ts
+# Start the demo
+npm.cmd run dev -- -H 127.0.0.1 -p 3100
+~~~
+
+On this workstation the schema and fixtures are already initialized. For a restart, load the environment and run the start command only. The MySQL instance must be running first. Credentials for the owner and manager accounts are in the ignored local file .private/demo-logins.json. Never publish that file. The sample dates are relative to initial setup. Use a fresh isolated schema and a new private credentials file for a new fixture set.
+
+With the demo running, run npx.cmd tsx tests/demo.ts from a second terminal to verify the original review queue, layouts and permissions before editing demo data. Screenshots go to .private/screens. Keep this separate from the indoor_test automation.

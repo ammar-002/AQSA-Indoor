@@ -14,7 +14,9 @@ export default async function Layout({
   return (
     <html lang={lang} dir={lang === "ur" ? "rtl" : "ltr"}>
       <body>
-        <Shell initial={lang}>{children}</Shell>
+        <Shell initial={lang} demo={process.env.INDOOR_DEMO === "1"}>
+          {children}
+        </Shell>
       </body>
     </html>
   );

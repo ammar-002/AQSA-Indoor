@@ -130,7 +130,7 @@ async function main() {
       buffer: Buffer.from("test"),
     });
     await button("Submit proof").click();
-    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.locator("form [role=alert]")).toBeVisible();
     await file.setInputFiles("public/aqsa-192.png");
     await button("Submit proof").click();
     await expect(page.getByText("Payment under review")).toBeVisible();

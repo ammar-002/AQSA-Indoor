@@ -39,7 +39,9 @@ export function Button({
 export function Shell({
   children,
   initial,
+  demo,
 }: {
+  demo: boolean;
   children: ReactNode;
   initial: string;
 }) {
@@ -86,7 +88,30 @@ export function Shell({
           {ur ? "انٹرنیٹ دوبارہ جوڑیں" : "Reconnect to continue"}
         </p>
       )}
-      <main>
+      {demo && (
+        <aside className="demo-note">
+          {ur
+            ? "آزمائشی ورژن · رقم یا ذاتی معلومات نہ بھیجیں۔"
+            : "Demo · Use fictional details. Do not send money."}{" "}
+          <a href="/admin">{ur ? "عملہ" : "Staff"} ↗</a>
+        </aside>
+      )}
+      <main
+        onClickCapture={(e) => {
+          if (
+            demo &&
+            e.target instanceof Element &&
+            e.target.closest('a[href^="https://wa.me/"]')
+          ) {
+            e.preventDefault();
+            window.alert(
+              ur
+                ? "آزمائشی ورژن میں واٹس ایپ بند ہے۔"
+                : "WhatsApp is disabled in this demo.",
+            );
+          }
+        }}
+      >
         <fieldset disabled={!online} className="min-w-0">
           {children}
         </fieldset>
