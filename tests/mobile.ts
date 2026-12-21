@@ -188,6 +188,8 @@ async function main() {
     await save.click();
     await expect(status).toContainText("Saved");
     await section("Today").click();
+    await expect(owner.getByText("Online booking is closed")).toBeVisible();
+    await expect(owner.locator(".slot-editor")).toHaveCount(0);
     await section("Set opening hours").click();
     await expect(section("Opening hours")).toHaveAttribute(
       "aria-pressed",
@@ -354,6 +356,9 @@ async function main() {
     assert.equal(target.host, "wa.me");
     assert.equal(target.pathname, "/923001234567");
     assert.ok(target.searchParams.get("text")?.includes("/track/"));
+    await expect(page.locator(".slot-grid")).toBeVisible();
+    await page.getByText("Add booking or block time").click();
+    await expect(page.locator(".slot-grid")).toBeHidden();
     await page.getByText("Add booking or block time").click();
     await page
       .locator("button.slot")
@@ -380,6 +385,11 @@ async function main() {
     await expect(page.locator("[name=search]")).toHaveValue("");
     await button("Reports").click();
     await expect(page.getByText("Gross received")).toBeVisible();
+    await expect(page.locator(".report-grid article").first()).toContainText(
+      "Net collected",
+    );
+    await expect(page.locator(".receipt-row").first()).toBeVisible();
+    await width();
     await button("Settings").click();
     await expect(button("Opening hours")).toBeVisible();
     await button("Payments").click();

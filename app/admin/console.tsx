@@ -371,18 +371,23 @@ function Console({ today }: { today: string }) {
                     open={() => go("calendar")}
                   />
                 )}
-                {view !== "bookings" && data.plan && (
-                  <>
-                    <Editor
-                      key={date + (moving?.id || "")}
-                      data={data}
-                      moving={moving}
-                      run={run}
-                      stop={() => move(undefined)}
-                    />
-                    {view === "calendar" && <Recurring run={run} date={date} />}
-                  </>
-                )}
+                {view !== "bookings" &&
+                  data.plan &&
+                  data.missing !== "hours" && (
+                    <>
+                      <Editor
+                        key={view + date + (moving?.id || "")}
+                        calendar={view === "calendar"}
+                        data={data}
+                        moving={moving}
+                        run={run}
+                        stop={() => move(undefined)}
+                      />
+                      {view === "calendar" && (
+                        <Recurring run={run} date={date} />
+                      )}
+                    </>
+                  )}
                 {view === "today" && (
                   <div className="queue-heading">
                     <h2>
@@ -465,7 +470,8 @@ function SetupAlert({
   open: (id: string) => void;
 }) {
   const { t } = useText();
-  if (!data.missing) return null;
+  const missing = data.missing;
+  if (!missing) return null;
   const [reason, label] = {
     setup: [
       t(
@@ -495,7 +501,7 @@ function SetupAlert({
       ),
       t("Add payment account", "اکاؤنٹ درج کریں"),
     ],
-  }[data.missing];
+  }[missing];
   return (
     <aside className="setup-note">
       <Icon name="alert" />
@@ -506,9 +512,7 @@ function SetupAlert({
       {data.actor.owner ? (
         <Button
           primary
-          onClick={() =>
-            open(data.missing === "setup" ? "hours" : data.missing!)
-          }
+          onClick={() => open(missing === "setup" ? "hours" : missing)}
         >
           {label}
         </Button>
@@ -521,11 +525,13 @@ function SetupAlert({
   );
 }
 function Editor({
+  calendar,
   data,
   moving,
   run,
   stop,
 }: {
+  calendar: boolean;
   data: Daily;
   moving?: Visit;
   run: Run;
@@ -538,40 +544,60 @@ function Editor({
     expected = lines.reduce((n, s) => n + s.price, 0);
   const p = data.plan;
   if (!p) return null;
+  if (!data.slots.length)
+    return (
+      <p className="panel">
+        {t(
+          "No hours scheduled for this date. Choose another day.",
+          "اس تاریخ کے اوقات مقرر نہیں۔ دوسرا دن منتخب کریں۔",
+        )}
+        {moving && <button onClick={stop}>{t("Stop moving", "واپس")}</button>}
+      </p>
+    );
   const advance = p.percent
     ? Math.round((expected * p.advance) / 100)
     : Math.min(expected, p.advance);
   return (
-    <details open={!!moving || undefined}>
-      <summary className="primary">
+    <details className="slot-editor" open={!!moving || calendar || undefined}>
+      <summary className={calendar ? "" : "primary"}>
+        <Icon name="calendar" />
         {moving
           ? t("Move booking", "وقت بدلیں") + " " + moving.ref
           : t("+ Add booking or block time", "بکنگ یا بند وقت شامل کریں")}
+        <Icon name="chevron" />
       </summary>
-      <Slots
-        slots={data.slots}
-        chosen={starts}
-        choose={set}
-        inspect={(s) => {
-          const b = data.bookings.find(
-            (b) =>
-              b.start < s.end &&
-              b.end > s.start &&
-              ["confirmed", "review", "held", "correction", "block"].includes(
-                b.status,
-              ),
-          );
-          if (b) {
-            const row = document.getElementById(b.id);
-            row
-              ?.querySelector<HTMLButtonElement>(
-                ".booking-grid[aria-expanded=false]",
-              )
-              ?.click();
-            row?.scrollIntoView({ block: "center" });
-          }
-        }}
-      />
+      <p>
+        {t(
+          "Pick consecutive free slots to book or block. Select a booked time to see the booking.",
+          "بکنگ یا وقت بند کرنے کے لیے مسلسل دستیاب سلاٹ منتخب کریں۔ تفصیل کے لیے بک کیا ہوا وقت منتخب کریں۔",
+        )}
+      </p>
+      <div className="slot-grid">
+        <Slots
+          slots={data.slots}
+          chosen={starts}
+          choose={set}
+          inspect={(s) => {
+            const b = data.bookings.find(
+              (b) =>
+                b.start < s.end &&
+                b.end > s.start &&
+                ["confirmed", "review", "held", "correction", "block"].includes(
+                  b.status,
+                ),
+            );
+            if (b) {
+              const row = document.getElementById(b.id);
+              row
+                ?.querySelector<HTMLButtonElement>(
+                  ".booking-grid[aria-expanded=false]",
+                )
+                ?.click();
+              row?.scrollIntoView({ block: "center" });
+            }
+          }}
+        />
+      </div>
       {moving && <button onClick={stop}>{t("Stop moving", "واپس")}</button>}
       {!!lines.length && (
         <form
@@ -899,26 +925,44 @@ function BookingRow({
 }
 function Reports({ data, run }: { data: Report; run: Run }) {
   const { t } = useText();
-  const labels = [
-    t("Gross received", "کل وصولی"),
-    t("Refunds / negative entries", "واپسی"),
-    t("Net collected", "خالص وصولی"),
-    t("Play value", "بکنگ کی مالیت"),
-    t("Outstanding", "بقایا"),
-    t("Credit", "کریڈٹ"),
-  ];
+  const totals = [
+    ["net", t("Net collected", "خالص وصولی")],
+    ["gross", t("Gross received", "کل وصولی")],
+    ["refunds", t("Refunds / negative entries", "واپسی")],
+    ["outstanding", t("Outstanding", "بقایا")],
+    ["value", t("Play value", "بکنگ کی مالیت")],
+    ["credit", t("Credit", "کریڈٹ")],
+  ] as const;
   return (
     <>
       <div className="report-grid">
-        {Object.values(data.totals).map((n, i) => (
-          <article key={i}>
-            <small>{labels[i]}</small>
-            <h3>{cash(n)}</h3>
+        {totals.map(([key, label]) => (
+          <article
+            key={key}
+            className={
+              key === "net" ? "accent" : key === "outstanding" ? "warn" : ""
+            }
+          >
+            <small>{label}</small>
+            <h3>{cash(data.totals[key])}</h3>
           </article>
         ))}
       </div>
+      <div className="queue-heading">
+        <h2>
+          {t("Payments", "ادائیگیاں")} · {data.receipts.length}
+        </h2>
+      </div>
+      {!data.receipts.length && (
+        <p>
+          {t(
+            "No transactions for this period.",
+            "اس مدت میں کوئی لین دین نہیں ہوا۔",
+          )}
+        </p>
+      )}
       {data.receipts.map((r) => (
-        <article key={r.id}>
+        <article className="receipt-row" key={r.id}>
           <strong>
             {cash(r.amount)} · {r.method}
           </strong>
@@ -927,11 +971,13 @@ function Reports({ data, run }: { data: Report; run: Run }) {
               timeZone: "Asia/Karachi",
             })}
           </p>
-          {r.allocations.map((a) => (
-            <p key={a.booking.ref}>
-              {a.booking.ref} · {cash(a.amount)}
-            </p>
-          ))}
+          <div>
+            {r.allocations.map((a) => (
+              <p key={a.booking.ref}>
+                {a.booking.ref} · {cash(a.amount)}
+              </p>
+            ))}
+          </div>
           {!r.reversal && (
             <button
               onClick={() => {
