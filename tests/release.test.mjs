@@ -1,4 +1,29 @@
 import test from "node:test";
+import { approved } from "../scripts/approve-release.mjs";
+
+test("production requires the owner to dispatch the exact main revision", () => {
+  const valid = {
+    GITHUB_EVENT_NAME: "workflow_dispatch",
+    GITHUB_REF: "refs/heads/main",
+    GITHUB_REPOSITORY_OWNER: "owner",
+    GITHUB_ACTOR: "owner",
+    GITHUB_TRIGGERING_ACTOR: "owner",
+    GITHUB_SHA: "a".repeat(40),
+    APPROVED_COMMIT: "a".repeat(40),
+  };
+  assert.equal(approved(valid), true);
+  for (const change of [
+    { GITHUB_EVENT_NAME: "push" },
+    { GITHUB_REF: "refs/heads/feature" },
+    { GITHUB_ACTOR: "contributor" },
+    { GITHUB_TRIGGERING_ACTOR: "contributor" },
+    { APPROVED_COMMIT: "" },
+    { APPROVED_COMMIT: "b".repeat(40) },
+    { GITHUB_SHA: "abc", APPROVED_COMMIT: "abc" },
+  ]) {
+    assert.equal(approved({ ...valid, ...change }), false);
+  }
+});
 import assert from "node:assert/strict";
 import { healthUrl, verify } from "../scripts/check-release.mjs";
 import revision from "../scripts/revision.cjs";

@@ -10,6 +10,10 @@ on:
         type: choice
         required: true
         options: [staging, production]
+      approved_commit:
+        description: Production only — paste the full 40-character commit SHA you approved on staging
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -98,12 +102,19 @@ jobs:
           node-version: 24.14.0
           package-manager-cache: false
       - name: Promote only the tested default branch tip
+        env:
+          APPROVED_COMMIT: ${{ inputs.approved_commit }}
         run: |
           set -euo pipefail
           case "$TARGET" in
             staging) origin="$STAGING_ORIGIN" ;;
             production)
-              test "$GITHUB_EVENT_NAME" = workflow_dispatch
+              node scripts/approve-release.mjs
+              staged=$(git ls-remote --exit-code origin refs/heads/deploy/staging | cut -f1)
+              if [[ "$staged" != "$GITHUB_SHA" ]]; then
+                echo "::error::This commit has not reached the staging branch."
+                exit 1
+              fi
               test "$STAGING_ORIGIN" != "$PRODUCTION_ORIGIN"
               node scripts/check-release.mjs "$STAGING_ORIGIN"
               origin="$PRODUCTION_ORIGIN"
