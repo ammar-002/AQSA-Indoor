@@ -119,7 +119,7 @@ export function Shell({
               fill="#101513"
             />
           </svg>
-          Aqsa Indoor Games
+          {ur ? "اقصیٰ انڈور گیمز" : "Aqsa Indoor Games"}
         </a>
         <ThemeSwitch initial={theme} />
         <button

@@ -71,6 +71,22 @@ header a svg {
 header button {
   padding-inline: 11px;
 }
+@media (max-width: 380px) {
+  header {
+    gap: 6px;
+    padding: 14px 0;
+    margin-bottom: 18px;
+  }
+  header a {
+    font-size: 14px;
+    line-height: 1.35;
+    gap: 6px;
+  }
+  header button {
+    padding-inline: 8px;
+    min-width: 44px;
+  }
+}
 h1,
 h2,
 h3,
@@ -289,7 +305,7 @@ nav,
   .hero {
     justify-content: flex-end;
     padding: 22px;
-    padding-top: clamp(160px, 40vw, 230px);
+    padding-top: clamp(184px, 43vw, 250px);
     background: #061a12;
   }
   .hero img {

@@ -140,6 +140,14 @@ async function main() {
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(root).toHaveAttribute("data-theme", "light");
     await width();
+    await page.setViewportSize({ width: 320, height: 780 });
+    await expect(page.locator("header a")).toHaveText("اقصیٰ انڈور گیمز");
+    expect(
+      await page
+        .locator("header")
+        .evaluate((el) => el.getBoundingClientRect().height),
+    ).toBeLessThan(100);
+    await page.setViewportSize({ width: 360, height: 780 });
     await button("English").click();
     await button("Use dark mode").click();
     await expect(root).toHaveAttribute("data-theme", "dark");
