@@ -1,9 +1,6 @@
 /* Keep the guest page styles out of the signed-in workspace. */
 body:has(.console) {
   --rail: 220px;
-  --shadow: 0 1px 3px #0000000a;
-  font-family: "Segoe UI", Arial, sans-serif;
-  font-variant-numeric: tabular-nums;
   --bar: 54px;
   max-width: none;
   padding: 0;
@@ -21,7 +18,7 @@ body:has(.console) header a {
   flex: none;
   width: var(--rail);
   height: 100%;
-  background: #10241d;
+  background: var(--rail-bg);
   color: #fff;
   padding-inline: 14px;
   font-size: 14px;
@@ -30,11 +27,13 @@ body:has(.console) header a {
 }
 body:has(.console) header a svg {
   width: 28px;
+  --lime: #90ddbc;
+  --active: #0d2b20;
 }
 body:has(.console) header button {
   min-height: 36px;
   padding: 6px 10px;
-  border-radius: 7px;
+  border-radius: var(--radius);
 }
 .console {
   display: grid;
@@ -52,9 +51,9 @@ body:has(.console) header button {
   align-self: start;
   height: calc(100dvh - var(--bar));
   top: 0;
-  box-shadow: 0 var(--bar) #10241d;
+  box-shadow: 0 var(--bar) var(--rail-bg);
   color: #eaf2ed;
-  background: #10241d;
+  background: var(--rail-bg);
   padding: 16px 10px;
   gap: 4px;
 }
@@ -69,18 +68,20 @@ body:has(.console) header button {
   flex: none;
   justify-content: start;
   font-size: 14px;
+  font-weight: 500;
   padding: 10px;
   border: none;
   gap: 11px;
   background: transparent;
   color: #d5e2db;
 }
+
 .console nav button:hover {
   background: #243e33;
 }
 .console nav button[aria-current="page"] {
-  background: #b1fa52;
-  color: #14230f;
+  background: #d8f0e4;
+  color: #123d30;
 }
 .rail-user {
   margin-top: auto;
@@ -96,7 +97,7 @@ body:has(.console) header button {
   min-width: 32px;
   text-align: center;
   line-height: 32px;
-  border-radius: 50%;
+  border-radius: var(--radius);
 }
 .rail-user small {
   display: block;
@@ -104,7 +105,10 @@ body:has(.console) header button {
 }
 .workspace {
   min-width: 0;
-  padding: 14px clamp(14px, 2vw, 30px) 52px;
+  padding: 18px clamp(14px, 2.4vw, 38px) 52px;
+  width: 100%;
+  max-width: 1480px;
+  margin-inline: auto;
 }
 .console-title,
 .queue-heading,
@@ -122,7 +126,7 @@ body:has(.console) header button {
   max-height: 92dvh;
   background: var(--surface);
   color: var(--ink);
-  border-radius: 16px;
+  border-radius: var(--radius);
 }
 .account-dialog::backdrop {
   background: #051810a8;
@@ -169,7 +173,7 @@ body:has(.console) header button {
 .console :is(button, input, textarea, select, summary, .cta) {
   padding: 6px 10px;
   min-height: 36px;
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 .console textarea {
   min-height: 58px;
@@ -181,7 +185,7 @@ body:has(.console) header button {
 .console :is(article, details, .panel) {
   padding: 12px 14px;
   margin: 8px 0;
-  border-radius: 9px;
+  border-radius: var(--radius);
 }
 .console details:not([open]) {
   padding: 0;
@@ -234,12 +238,16 @@ body:has(.console) header button {
 .metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: var(--line);
 }
 .report-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .console .report-grid article {
+  border: none;
+  border-radius: 0;
   margin: 0;
 }
 .payment-chart,
@@ -290,7 +298,7 @@ body:has(.console) header button {
 .custom-quote {
   padding: 10px;
   background: var(--hint);
-  border-radius: 8px;
+  border-radius: var(--radius);
   margin-block: 8px;
 }
 .slot-grid {
@@ -318,20 +326,18 @@ body:has(.console) header button {
   grid-template-columns: minmax(0, 1fr) auto;
   text-align: start;
   gap: 2px 5px;
-  border: 1px solid var(--line);
+  border: none;
+  border-block-end: 2px solid transparent;
   background: var(--surface);
   color: var(--ink);
-  border-radius: 9px;
+  border-radius: 0;
   padding: 12px 14px;
 }
 .metrics [data-key="review"] {
   --tone: var(--warning);
 }
 .metrics [data-key="due"] {
-  --tone: light-dark(#1263a8, #83c8fc);
-}
-.metrics [data-key="calendar"] {
-  --tone: light-dark(#6843af, #c3adff);
+  --tone: var(--warning);
 }
 .metrics button:is([aria-pressed="true"], :hover) {
   border-color: var(--tone);
@@ -350,19 +356,16 @@ body:has(.console) header button {
   grid-column: 2;
   grid-row: 1/3;
   color: var(--tone);
-  background: color-mix(in srgb, var(--tone) 12%, transparent);
-  width: 34px;
-  height: 34px;
-  padding: 7px;
-  border-radius: 8px;
+  width: 21px;
+  height: 21px;
 }
 .arrival {
   margin: 10px 0;
   gap: 6px 20px;
   padding: 9px 12px;
   background: var(--hint);
-  border-inline-start: 3px solid var(--lime);
-  border-radius: 5px;
+  border-inline-start: 2px solid var(--lime);
+  border-radius: var(--radius);
   overflow-wrap: anywhere;
 }
 .arrival strong {
@@ -381,7 +384,7 @@ body:has(.console) header button {
 .booking-list {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--radius);
   overflow: clip;
   margin: 8px 0;
 }
@@ -446,7 +449,7 @@ body:has(.console) header button {
 }
 .review-form img {
   max-height: 190px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   object-fit: contain;
 }
 
@@ -458,7 +461,7 @@ body:has(.console) header button {
   background: light-dark(#fff7e8, #2d271b);
   border: 1px solid light-dark(#ead2a7, #5b4c2e);
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--radius);
   margin: 0 0 12px;
 }
 .setup-note strong,
@@ -494,9 +497,8 @@ body:has(.console) header button {
   gap: 4px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius);
   padding: 4px;
-  box-shadow: var(--shadow);
 }
 .section-picker button {
   flex: 1 1 auto;
@@ -512,7 +514,8 @@ body:has(.console) header button {
 }
 .section-picker button[aria-pressed="true"] {
   background: var(--hint);
-  border-color: var(--lime);
+  border-block-end: 2px solid var(--lime);
+  border-radius: 0;
   color: var(--lime);
 }
 .section-picker i {
@@ -546,7 +549,6 @@ body:has(.console) header button {
   font-size: 15px;
   min-height: 44px;
   padding-inline: 18px;
-  box-shadow: var(--shadow);
 }
 .console .save-settings:disabled {
   opacity: 1;
@@ -584,12 +586,7 @@ body:has(.console) header button {
 .console .settings-row .row {
   min-height: 36px;
 }
-.console .venue-settings > .panel,
-.booking-list,
-.metrics button,
-.console .report-grid article {
-  box-shadow: var(--shadow);
-}
+
 .console .setting-actions button[type="button"] {
   color: var(--lime);
   border-color: var(--lime);
@@ -647,7 +644,9 @@ body:has(.console) header button {
     padding-inline: 10px;
   }
   .metrics,
-  .report-grid,
+  .report-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .setting-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;

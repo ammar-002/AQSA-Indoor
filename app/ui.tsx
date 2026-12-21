@@ -113,10 +113,10 @@ export function Shell({
       <header>
         <a href="/">
           <svg viewBox="0 0 40 40" aria-hidden>
-            <rect width="40" height="40" rx="10" fill="#b1fa52" />
+            <rect width="40" height="40" rx="2" fill="var(--lime)" />
             <path
               d="M7 30 17 9h7l10 21h-7l-7-15-7 15zm10 0 3-7 4 7z"
-              fill="#101513"
+              fill="var(--active)"
             />
           </svg>
           {ur ? "اقصیٰ انڈور گیمز" : "Aqsa Indoor Games"}

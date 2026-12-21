@@ -1,8 +1,3 @@
-.landing,
-.journey {
-  font-family: "Segoe UI", Arial, sans-serif;
-  font-variant-numeric: tabular-nums;
-}
 .request-trigger {
   background: transparent;
   gap: 8px;
@@ -56,38 +51,111 @@ html:has(dialog[open]) {
 [dir="rtl"] .forward {
   transform: scaleX(-1);
 }
-.hero .sport-tag {
+.hero {
+  display: grid;
+  grid-template-columns: minmax(320px, 2fr) minmax(0, 3fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: stretch;
+}
+.hero img {
+  grid-column: 2;
+  grid-row: 1;
+  object-fit: cover;
+  object-position: 82% center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: 2;
+}
+.hero-copy {
+  grid-area: 1/1;
+  align-self: center;
+  min-width: 0;
+  padding-block: 14px;
+}
+.sport-tag {
   display: flex;
   align-items: center;
   gap: 10px;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
-  font-weight: 750;
+  letter-spacing: 0.12em;
+  font-size: 12px;
+  font-weight: 700;
   color: var(--lime);
-  font-size: 14px;
 }
-.sport-tag:before {
+.sport-tag::before {
   content: "";
-  height: 3px;
-  width: 30px;
+  width: 28px;
+  height: 2px;
   background: currentColor;
 }
-.hero p {
-  max-width: 54%;
-  color: #f2f8ee;
-  margin: 0 0 9px;
-  font-size: 17px;
+.hero h1 {
+  margin: 10px 0 20px;
+  letter-spacing: -0.04em;
 }
-.hero .cta {
-  background: var(--lime);
-  color: var(--active);
-  border: none;
-  min-height: 50px;
-  padding-inline: 22px;
+.venue-terms {
+  display: flex;
+  gap: clamp(14px, 3vw, 32px);
+  margin-bottom: 22px;
+}
+.venue-terms div + div {
+  padding-inline-start: clamp(14px, 3vw, 32px);
+  border-inline-start: 1px solid var(--line);
+}
+.venue-terms dt {
+  font-size: 14px;
+  color: var(--muted);
+}
+.venue-terms dd {
+  font-weight: 600;
+  font-size: 18px;
+}
+.hero-actions {
+  display: grid;
+  justify-items: stretch;
+  gap: 6px;
+  max-width: 295px;
+}
+.hero-actions > .cta,
+.hero-actions > .request-trigger {
+  justify-content: space-between;
+  min-height: 46px;
+}
+.hero-actions > .request-trigger {
+  flex-direction: row-reverse;
 }
 .landing h2 {
-  font-size: clamp(21px, 3vw, 28px);
+  font-size: clamp(19px, 2vw, 23px);
   margin: 0;
+}
+@media (max-width: 760px) {
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .hero img {
+    height: clamp(148px, 44vw, 270px);
+    aspect-ratio: auto;
+  }
+  .hero-copy {
+    padding: 0;
+    width: 100%;
+  }
+  .hero h1 {
+    margin: 4px 0 12px;
+    font-size: 28px;
+  }
+  .venue-terms {
+    margin-bottom: 16px;
+  }
+  .venue-terms dd {
+    font-size: 16px;
+  }
+  .hero-actions {
+    max-width: none;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+  }
 }
 .landing .row,
 .journey .row {
@@ -104,24 +172,31 @@ html:has(dialog[open]) {
 .time-links {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
   margin-top: 16px;
+}
+.guide ol {
+  gap: 20px;
+}
+.time-links {
+  border-bottom: 1px solid var(--line);
 }
 .time-links a {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 4px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  padding: 16px;
-  border-radius: 16px;
+  gap: 3px;
+  padding: 14px 16px;
+  border-block-start: 1px solid var(--line);
+  border-inline-start: 1px solid var(--line);
+}
+.time-links a:last-child {
+  border-inline-end: 1px solid var(--line);
 }
 .time-links a:hover {
-  border-color: var(--lime);
+  background: var(--hint);
 }
 .time-links a strong {
-  font-size: 19px;
+  font-size: 18px;
 }
 .time-links a span:first-of-type {
   grid-column: 1;
@@ -140,7 +215,8 @@ html:has(dialog[open]) {
 }
 .guide li > span {
   display: inline-block;
-  font-weight: 800;
+  font-weight: 600;
+  font-size: 14px;
   color: var(--lime);
   letter-spacing: 0.08em;
 }
@@ -150,7 +226,7 @@ html:has(dialog[open]) {
   margin: 4px 0;
 }
 .guide li h3 {
-  font-size: 18px;
+  font-size: 16px;
   margin: 8px 0;
 }
 .venue-info,
@@ -160,6 +236,14 @@ html:has(dialog[open]) {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+.landing .venue-info,
+.landing .closed-note {
+  border: 0;
+  border-block: 1px solid var(--line);
+  background: transparent;
+  padding: 20px 0;
+  border-radius: 0;
 }
 .venue-info > div:first-child {
   flex: 1 1 240px;
@@ -180,7 +264,7 @@ html:has(dialog[open]) {
   margin-inline: auto;
 }
 .journey h1 {
-  font-size: clamp(26px, 4vw, 40px);
+  font-size: clamp(24px, 3vw, 30px);
   letter-spacing: -0.035em;
   margin: 0;
 }
@@ -188,7 +272,7 @@ html:has(dialog[open]) {
   outline: none;
 }
 .journey h2 {
-  font-size: 22px;
+  font-size: 20px;
   margin: 0;
 }
 .journey h3 {
@@ -223,7 +307,7 @@ html:has(dialog[open]) {
   place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: 50%;
+  border-radius: var(--radius);
   border: 1px solid var(--edge);
 }
 .progress [aria-current],
@@ -255,9 +339,54 @@ html:has(dialog[open]) {
 .date-strip {
   margin-block: 6px;
 }
+.date-strip {
+  border-block: 1px solid var(--line);
+  gap: 4px;
+  padding-block: 4px;
+  margin-top: 16px;
+}
 .date-strip button {
-  padding-inline: 14px;
-  font-size: 15px;
+  padding-inline: 13px;
+  font-size: 14px;
+}
+.date-strip button[aria-pressed="false"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+.date-strip button[aria-pressed="false"]:hover {
+  background: var(--hint);
+}
+.visitor-slots .slot:not([aria-pressed="true"]) {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.visitor-slots .slot:enabled:hover {
+  border-color: var(--lime);
+}
+.visitor-slots .slot b {
+  font-weight: 500;
+}
+.visitor-slots .slot b.accent {
+  color: var(--lime);
+}
+.visitor-slots .slot:disabled {
+  background: transparent;
+  color: var(--muted);
+}
+@media (max-width: 560px) {
+  .journey .day-picker {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .day-picker input {
+    width: 100%;
+  }
+  .day-picker .request-trigger {
+    grid-column: 1/-1;
+    width: 100%;
+    min-height: 40px;
+  }
 }
 .day-title {
   margin-top: 20px;
@@ -282,9 +411,7 @@ html:has(dialog[open]) {
 .visitor-slots .slot span:last-child {
   font-size: 14px;
 }
-.visitor-slots .slot[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px var(--active);
-}
+
 .visitor-slots .slot:disabled {
   opacity: 0.7;
 }
@@ -298,7 +425,7 @@ html:has(dialog[open]) {
   gap: 10px;
   align-items: center;
   flex-wrap: wrap;
-  box-shadow: 0 -12px 20px -18px #0006;
+  border-color: var(--edge);
   padding-bottom: calc(12px + env(safe-area-inset-bottom));
 }
 .selection-bar > div {
@@ -355,7 +482,7 @@ html:has(dialog[open]) {
 .account-row {
   padding: 12px;
   background: var(--page);
-  border-radius: 12px;
+  border-radius: var(--radius);
 }
 .account-row > div {
   flex: 1;
@@ -366,14 +493,14 @@ html:has(dialog[open]) {
   color: var(--lime);
   font-weight: bold;
   padding: 5px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius);
 }
 .transfer input[type="file"] {
   padding: 9px;
 }
 .transfer input::file-selector-button {
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--hint);
   color: var(--lime);
   padding: 6px 8px;
@@ -386,7 +513,7 @@ html:has(dialog[open]) {
   gap: 10px;
   background: var(--hint);
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   margin: 12px 0;
 }
 .private-link small {
@@ -447,6 +574,9 @@ html:has(dialog[open]) {
   }
 }
 @media (max-width: 800px) {
+  .time-links a:nth-child(even) {
+    border-inline-end: 1px solid var(--line);
+  }
   .guide ol,
   .time-links {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -457,13 +587,6 @@ html:has(dialog[open]) {
   }
 }
 @media (max-width: 650px) {
-  .hero p {
-    max-width: 100%;
-    font-size: 15px;
-  }
-  .hero .sport-tag {
-    font-size: 12px;
-  }
   .time-links a {
     padding: 11px;
   }
@@ -532,7 +655,7 @@ html:has(dialog[open]) {
     font-size: 14px;
   }
   .visitor-slots .slot span:first-child {
-    font-size: 14px;
+    font-size: clamp(12px, 3.65vw, 14px);
   }
   .visitor-slots .slot b {
     font-size: 12px;

@@ -1,4 +1,5 @@
 import "./style.css";
+import "@fontsource-variable/dm-sans";
 import { Shell } from "./ui";
 import { cookies } from "next/headers";
 export const metadata = {

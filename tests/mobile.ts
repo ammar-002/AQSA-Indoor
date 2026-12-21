@@ -315,15 +315,33 @@ async function main() {
       .toBeGreaterThan(0);
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator(".hero h1")).toBeInViewport();
+    const checkHero = async () => {
+      const photo = await hero.boundingBox(),
+        copy = await page.locator(".hero-copy").boundingBox();
+      assert.ok(photo && copy);
+      assert.ok(
+        photo.x >= copy.x + copy.width ||
+          copy.x >= photo.x + photo.width ||
+          copy.y >= photo.y + photo.height,
+        "Booking controls must stay clear of the photograph",
+      );
+    };
+    await checkHero();
     await page.setViewportSize({ width: 360, height: 780 });
     assert.ok(!(await page.content()).includes("PRIVATE_PAYOUT_ACCOUNT"));
     await width();
+    await checkHero();
     await button("اردو").click();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(root).toHaveAttribute("data-theme", "light");
     await width();
     await page.setViewportSize({ width: 320, height: 780 });
     await expect(page.locator("header a")).toHaveText("اقصیٰ انڈور گیمز");
+    await checkHero();
+    await button("اپنی پسند کا وقت مانگیں").click();
+    await expect(modal).toBeVisible();
+    assert.ok(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    await page.keyboard.press("Escape");
     expect(
       await page
         .locator("header")

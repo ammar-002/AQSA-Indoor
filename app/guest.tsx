@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { ErrorText, useText, useLive, cash, clock, wa } from "./ui";
-import { type VisitorProps, BookLink, BookingClosed, Help } from "./visitor";
+import { type VisitorProps, BookLink, Help } from "./visitor";
 import { dateOf } from "@/lib/calendar";
 import "./visitor.css";
 import { CustomRequest } from "./custom-request";
@@ -74,27 +74,40 @@ export function Home({ p, date, initial }: VisitorProps) {
           }}
         />
 
-        <span className="sport-tag">{t("Indoor cricket", "انڈور کرکٹ")}</span>
-        <h1>{t("Aqsa Indoor Games", "اقصیٰ انڈور گیمز")}</h1>
-        {p?.enabled ? (
-          <p>
-            {p.length} {t("min per slot", "منٹ فی سلاٹ")} ·{" "}
-            {p.percent ? p.advance + "%" : cash(p.advance)}{" "}
-            {t("advance", "پیشگی")}
-          </p>
-        ) : (
-          <p>
-            {t(
-              "Online booking is currently closed.",
-              "آن لائن بکنگ فی الحال بند ہے۔",
-            )}
-          </p>
-        )}
-        <div className="hero-actions">
-          {action}
-          {p?.enabled && (
-            <CustomRequest venue={p} today={date} selected={date} />
+        <div className="hero-copy">
+          <span className="sport-tag">{t("Indoor cricket", "انڈور کرکٹ")}</span>
+          <h1>
+            {p?.enabled
+              ? t("Book the ground", "گراؤنڈ بک کریں")
+              : t("Aqsa Indoor Games", "اقصیٰ انڈور گیمز")}
+          </h1>
+          {p?.enabled ? (
+            <dl className="venue-terms">
+              <div>
+                <dt>{t("Slot duration", "دورانیہ")}</dt>
+                <dd>
+                  {p.length} {t("minutes", "منٹ")}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("Advance", "پیشگی")}</dt>
+                <dd>{p.percent ? p.advance + "%" : cash(p.advance)}</dd>
+              </div>
+            </dl>
+          ) : (
+            <p>
+              {t(
+                "Online booking is currently closed.",
+                "آن لائن بکنگ فی الحال بند ہے۔",
+              )}
+            </p>
           )}
+          <div className="hero-actions">
+            {action}
+            {p?.enabled && (
+              <CustomRequest venue={p} today={date} selected={date} />
+            )}
+          </div>
         </div>
       </section>
       {p?.enabled ? (
@@ -138,9 +151,7 @@ export function Home({ p, date, initial }: VisitorProps) {
             </div>
           )}
         </section>
-      ) : (
-        !p && <BookingClosed />
-      )}
+      ) : null}
       <section className="guide">
         <h2>{t("How to book", "بکنگ کا طریقہ")}</h2>
         <ol>

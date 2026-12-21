@@ -14,6 +14,10 @@ Owners can open Calendar → Add booking or block time → Custom time. Choose t
 
 Staff and visitors keep fixed slots. A 05:40–06:40 booking blocks both overlapping hourly slots. An owner can book another exact time starting at 06:40 if the venue is open. Breaks, closed dates and active holds still apply.
 
+## Interface
+
+Shared colors, typography and controls live in app/style.css. The app serves DM Sans locally. The public journey uses app/visitor.css and the admin workspace uses app/admin/dashboard.css. Both support light and dark themes, Urdu right-to-left layouts and reduced motion.
+
 ## Custom time requests
 
 Visitors can select Request custom time on the homepage or date picker. The request opens a draft addressed to the venue's configured WhatsApp contact. The visitor sends it manually. It includes the date and both times in Pakistan time, including the next date for overnight requests. No reservation, payment or database record is created. The owner checks availability and books through Calendar → Custom time.
