@@ -1,0 +1,120 @@
+name: Verify and deliver
+on:
+  pull_request:
+  push:
+    branches: [master, main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Release destination
+        type: choice
+        required: true
+        options: [staging, production]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      RUN_DB_TESTS: "yes"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.14.0
+          package-manager-cache: false
+      - name: Start disposable MySQL on loopback
+        run: |
+          set -euo pipefail
+          umask 077
+          export MYSQL_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$MYSQL_PASSWORD"
+          docker run -d --name indoor-ci -p 127.0.0.1:3308:3306 \
+            -e MYSQL_RANDOM_ROOT_PASSWORD=yes -e MYSQL_DATABASE=indoor_test \
+            -e MYSQL_USER=indoor -e MYSQL_PASSWORD mysql:8.4
+          {
+            echo "DATABASE_URL=mysql://indoor:$MYSQL_PASSWORD@127.0.0.1:3308/indoor_test?connection_limit=6"
+            echo "AUTH_SECRET=$(openssl rand -hex 48)"
+            echo "AUTH_URL=http://localhost:3000"
+            echo "PROOF_DIR=$RUNNER_TEMP/indoor-proofs"
+          } > .env
+          for attempt in {1..60}; do
+            if docker exec indoor-ci sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -h127.0.0.1 -uindoor indoor_test -e "SELECT 1"' 2>/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npx --no-install prisma generate
+      - run: npx --no-install prisma migrate deploy
+      - run: npm run check
+      - run: npm test
+      - run: npm run release:build
+      - name: Check production server and mobile flows
+        run: |
+          set -euo pipefail
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          node scripts/check-release.mjs http://localhost:3000 wait
+          npm run mobile
+      - name: Remove temporary database
+        if: always()
+        run: docker rm -f indoor-ci
+
+  release:
+    needs: verify
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTINGER_CD_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    concurrency:
+      group: hostinger-${{ inputs.target || 'staging' }}
+      cancel-in-progress: false
+    environment:
+      name: ${{ inputs.target || 'staging' }}
+    env:
+      TARGET: ${{ inputs.target || 'staging' }}
+      STAGING_ORIGIN: ${{ vars.STAGING_ORIGIN }}
+      PRODUCTION_ORIGIN: ${{ vars.PRODUCTION_ORIGIN }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.14.0
+          package-manager-cache: false
+      - name: Promote only the tested default branch tip
+        run: |
+          set -euo pipefail
+          case "$TARGET" in
+            staging) origin="$STAGING_ORIGIN" ;;
+            production)
+              test "$GITHUB_EVENT_NAME" = workflow_dispatch
+              test "$STAGING_ORIGIN" != "$PRODUCTION_ORIGIN"
+              node scripts/check-release.mjs "$STAGING_ORIGIN"
+              origin="$PRODUCTION_ORIGIN"
+              ;;
+            *) exit 1 ;;
+          esac
+          node --input-type=module -e 'import {healthUrl} from "./scripts/check-release.mjs"; if(healthUrl(process.argv[1]).protocol !== "https:")process.exit(1)' "$origin"
+          latest=$(git ls-remote --exit-code origin "$GITHUB_REF" | cut -f1)
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            echo "::error::A newer commit exists. Release that revision instead."
+            exit 1
+          fi
+          git push origin "$GITHUB_SHA:refs/heads/deploy/$TARGET"
+          node scripts/check-release.mjs "$origin" wait
