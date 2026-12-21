@@ -36,6 +36,47 @@ body:has(.console) header {
 .workspace {
   min-width: 0;
 }
+.setting-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.setting-actions > * {
+  flex: 1 1 140px;
+}
+.setting-grid,
+.settings-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 0 16px;
+  align-items: end;
+}
+.settings-row {
+  background: var(--page);
+}
+.settings-row button {
+  margin: 10px 0;
+  color: var(--warning);
+}
+.venue-settings summary,
+#staff summary {
+  width: 100%;
+  justify-content: space-between;
+}
+.venue-settings summary::after,
+#staff summary::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.venue-settings details[open] summary::after,
+#staff[open] summary::after {
+  transform: rotate(225deg);
+}
 .console-title {
   display: flex;
   align-items: center;

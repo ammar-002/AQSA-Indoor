@@ -37,11 +37,15 @@ function useDays() {
 function Rows<T>({
   items,
   blank,
+  options = [],
+  invalidate,
   title,
   render,
 }: {
   items: T[];
   blank: T;
+  options?: { label: string; value: T }[];
+  invalidate: () => void;
   title: string;
   render: (v: T, i: number) => React.ReactNode;
 }) {
@@ -53,43 +57,128 @@ function Rows<T>({
     <>
       <h3>{title}</h3>
       {rows.map(({ v, id }, i) => (
-        <article key={id}>
+        <article className="settings-row" key={id}>
           {render(v, i)}
           <button
             type="button"
-            onClick={() => set(rows.filter((r) => r.id !== id))}
+            onClick={() => {
+              invalidate();
+              set(rows.filter((r) => r.id !== id));
+            }}
           >
             {t("Remove", "ہٹائیں")}
           </button>
         </article>
       ))}
-      <button
-        type="button"
-        onClick={() => set([...rows, { v: blank, id: crypto.randomUUID() }])}
-      >
-        + {title}
-      </button>
+      <div className="setting-actions">
+        {[{ label: title, value: blank }, ...options].map(
+          ({ label, value }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => {
+                invalidate();
+                set([...rows, { v: value, id: crypto.randomUUID() }]);
+              }}
+            >
+              + {label}
+            </button>
+          ),
+        )}
+      </div>
+    </>
+  );
+}
+function ScheduleRule({
+  rule: r,
+  index: i,
+}: {
+  rule: Settings["rules"][number];
+  index: number;
+}) {
+  const { t } = useText(),
+    days = useDays();
+  const [kind, setKind] = useState<string>(r.kind);
+  return (
+    <>
+      <label>
+        {t("Rule", "اصول")}
+        <select
+          aria-label={t("Rule", "اصول")}
+          name={"kind" + i}
+          value={kind}
+          onChange={(event) => setKind(event.target.value)}
+        >
+          <option value="open">{t("Open", "کھلا")}</option>
+          <option value="break">{t("Break", "وقفہ")}</option>
+          <option value="rate">{t("Rate", "قیمت")}</option>
+        </select>
+      </label>
+      <label>
+        {t("Day", "دن")}
+        <select name={"on" + i} defaultValue={r.on}>
+          <option value="*">{t("Every day", "ہر دن")}</option>
+          <option value="weekend">
+            {t("Saturday & Sunday", "ہفتہ اور اتوار")}
+          </option>
+          {days.map((d, i) => (
+            <option key={d} value={i}>
+              {d}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t("Specific date", "خصوصی تاریخ")}
+        <input
+          type="date"
+          name={"date" + i}
+          defaultValue={r.on.length === 10 ? r.on : ""}
+        />
+      </label>
+      <label>
+        {t("Start", "آغاز")}
+        <input
+          required
+          type="time"
+          name={"start" + i}
+          defaultValue={at(r.start)}
+        />
+      </label>
+      <label>
+        {t("End", "اختتام")}
+        <input required type="time" name={"end" + i} defaultValue={at(r.end)} />
+      </label>
+      {kind === "rate" && (
+        <Money
+          name={"rate" + i}
+          value={r.price}
+          label={t("Price per slot (PKR)", "فی سلاٹ قیمت")}
+        />
+      )}
     </>
   );
 }
 export function Configuration({
   data,
   run,
-  date,
+  date: today,
 }: {
   data: Setup;
   run: Run;
   date: string;
 }) {
   const { t } = useText(),
-    days = useDays(),
     p = data.settings;
   const [preview, set] = useState<Reply>(),
+    [date, selectDate] = useState(today),
     [draft, record] = useState<object>();
+  const invalidate = () => set(undefined);
   return (
     <>
       <form
-        onChange={() => set(undefined)}
+        className="venue-settings"
+        onChange={invalidate}
         onSubmit={(e) => {
           e.preventDefault();
           const f = fields(e.currentTarget);
@@ -140,127 +229,128 @@ export function Configuration({
           run("preview", { settings, date }, set);
         }}
       >
-        <details open={!p}>
-          <summary>{t("Hours & rates", "اوقات اور نرخ")}</summary>
-          <Money
-            name="base"
-            value={p?.base}
-            label={t("Base price per slot (PKR)", "فی وقت قیمت")}
-          />
-          {(
-            [
-              ["length", t("Slot minutes", "دورانیہ منٹ"), 60],
-              ["window", t("Booking window in days", "بکنگ کے دن"), undefined],
-              ["hold", t("Hold minutes", "مہلت منٹ"), undefined],
-            ] as const
-          ).map(([k, title, v]) => (
-            <label key={k}>
-              {title}
-              <input
-                type="number"
-                min="1"
-                required
-                name={k}
-                defaultValue={p?.[k] ?? v}
-              />
-            </label>
-          ))}
-          <label>
-            {t("Advance", "پیشگی رقم")}
-            <select
-              name="advanceType"
-              defaultValue={p?.percent ? "percent" : "fixed"}
+        <div className="setting-actions">
+          {[
+            ["hours", t("Pricing & schedule", "قیمت اور شیڈول")],
+            ["venue", t("Venue details", "گراؤنڈ کی تفصیل")],
+            ["payments", t("Payments", "ادائیگیاں")],
+            ["staff", t("Manage staff", "عملے کی ترتیب")],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                const panel = document.getElementById(id);
+                if (panel instanceof HTMLDetailsElement) {
+                  panel.open = true;
+                  panel.querySelector("summary")?.focus();
+                  panel.scrollIntoView({ block: "start" });
+                }
+              }}
             >
-              <option value="fixed">PKR</option>
-              <option value="percent">%</option>
-            </select>
-            <input
-              type="number"
-              name="advance"
-              required
-              min=".01"
-              step=".01"
-              defaultValue={
-                p ? (p.percent ? p.advance : p.advance / 100) : undefined
-              }
-            />
-          </label>
+              {label}
+            </button>
+          ))}
+        </div>
+        <details id="hours" open={!p}>
+          <summary>{t("Hours & rates", "اوقات اور نرخ")}</summary>
           <p>
             {t(
-              "An end at or before the start means next day. A date overrides the weekday. Use one rule for each interval.",
+              "Set a standard price for each slot. Add a special rate for days or hours that cost more or less.",
+              "ایک سلاٹ کی عام قیمت لکھیں۔ مختلف دنوں یا اوقات کے لیے خصوصی نرخ شامل کریں۔",
+            )}
+          </p>
+          <div className="setting-grid">
+            <Money
+              name="base"
+              value={p?.base}
+              label={t("Base price per slot (PKR)", "فی وقت قیمت")}
+            />
+            {(
+              [
+                ["length", t("Minutes per slot", "سلاٹ کے منٹ"), 60, 15, 240],
+                [
+                  "window",
+                  t("Days customers can book ahead", "بکنگ کے دن"),
+                  undefined,
+                  1,
+                  365,
+                ],
+                [
+                  "hold",
+                  t("Minutes to submit payment proof", "ثبوت بھیجنے کے منٹ"),
+                  undefined,
+                  1,
+                  1440,
+                ],
+              ] as const
+            ).map(([k, title, v, min, max]) => (
+              <label key={k}>
+                {title}
+                <input
+                  type="number"
+                  min={min}
+                  max={max}
+                  required
+                  name={k}
+                  defaultValue={p?.[k] ?? v}
+                />
+              </label>
+            ))}
+            <label>
+              {t("Advance type", "پیشگی رقم کی قسم")}
+              <select
+                name="advanceType"
+                defaultValue={p?.percent ? "percent" : "fixed"}
+              >
+                <option value="fixed">PKR</option>
+                <option value="percent">%</option>
+              </select>
+            </label>
+            <label>
+              {t("Advance amount", "پیشگی رقم")}
+              <input
+                type="number"
+                name="advance"
+                required
+                min=".01"
+                step=".01"
+                defaultValue={
+                  p ? (p.percent ? p.advance : p.advance / 100) : undefined
+                }
+              />
+            </label>
+          </div>
+          <p>
+            {t(
+              "Add a schedule rule for opening hours. Equal times mean 24 hours. An end at or before the start means next day. A date overrides the weekday. Use one rule for each interval.",
               "پہلے یا برابر اختتامی وقت کا مطلب اگلا دن ہے۔ تاریخ کو ترجیح حاصل ہے۔",
             )}
           </p>
           <Rows<Settings["rules"][number]>
+            invalidate={invalidate}
+            options={[
+              {
+                label: t("Special rate", "خصوصی نرخ"),
+                value: { on: "*", kind: "rate", start: 0, end: 1440 },
+              },
+              {
+                label: t("Break", "وقفہ"),
+                value: { on: "*", kind: "break", start: 0, end: 0 },
+              },
+            ]}
             title={t("Schedule rule", "اوقات کا اصول")}
             items={p?.rules || []}
             blank={{ on: "*", kind: "open", start: 0, end: 0 }}
-            render={(r, i) => (
-              <>
-                <select
-                  aria-label={t("Rule", "اصول")}
-                  name={"kind" + i}
-                  defaultValue={r.kind}
-                >
-                  <option value="open">{t("Open", "کھلا")}</option>
-                  <option value="break">{t("Break", "وقفہ")}</option>
-                  <option value="rate">{t("Rate", "قیمت")}</option>
-                </select>
-                <label>
-                  {t("Day", "دن")}
-                  <select name={"on" + i} defaultValue={r.on}>
-                    <option value="*">{t("Every day", "ہر دن")}</option>
-                    <option value="weekend">
-                      {t("Weekend", "ہفتہ اور اتوار")}
-                    </option>
-                    {days.map((d, i) => (
-                      <option key={d} value={i}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  {t("Specific date", "خصوصی تاریخ")}
-                  <input
-                    type="date"
-                    name={"date" + i}
-                    defaultValue={r.on.length === 10 ? r.on : ""}
-                  />
-                </label>
-                <label>
-                  {t("Start", "آغاز")}
-                  <input
-                    required
-                    type="time"
-                    name={"start" + i}
-                    defaultValue={at(r.start)}
-                  />
-                </label>
-                <label>
-                  {t("End", "اختتام")}
-                  <input
-                    required
-                    type="time"
-                    name={"end" + i}
-                    defaultValue={at(r.end)}
-                  />
-                </label>
-                <Money
-                  name={"rate" + i}
-                  value={r.price}
-                  label={t("Rate rules only (PKR)", "صرف قیمت کے لیے")}
-                />
-              </>
-            )}
+            render={(r, i) => <ScheduleRule rule={r} index={i} />}
           />
           <label>
             {t("Closed dates", "بند تاریخیں")} (YYYY-MM-DD)
             <textarea name="closed" defaultValue={p?.closed.join("\n")} />
           </label>
         </details>
-        <details open={!p}>
-          <summary>{t("Venue & payment accounts", "مقام اور اکاؤنٹ")}</summary>
+        <details id="venue" open={!p}>
+          <summary>{t("Venue & policy", "مقام اور شرائط")}</summary>
           <label>
             WhatsApp
             <input name="contact" required defaultValue={p?.contact} />
@@ -304,17 +394,24 @@ export function Configuration({
             )}
             <textarea name="gallery" defaultValue={p?.gallery.join("\n")} />
           </label>
+        </details>
+        <details id="payments" open={!p}>
+          <summary>{t("Payment accounts", "ادائیگی کے اکاؤنٹس")}</summary>
           <Rows<Settings["accounts"][number]>
+            invalidate={invalidate}
             title={t("Payment account", "ادائیگی اکاؤنٹ")}
             items={p?.accounts || []}
             blank={{ method: "Bank", title: "", number: "" }}
             render={(a, i) => (
               <>
-                <select name={"method" + i} defaultValue={a.method}>
-                  <option>Bank</option>
-                  <option>JazzCash</option>
-                  <option>Easypaisa</option>
-                </select>
+                <label>
+                  {t("Method", "طریقہ")}
+                  <select name={"method" + i} defaultValue={a.method}>
+                    <option>Bank</option>
+                    <option>JazzCash</option>
+                    <option>Easypaisa</option>
+                  </select>
+                </label>
                 <label>
                   {t("Account title", "اکاؤنٹ کا نام")}
                   <input name={"title" + i} required defaultValue={a.title} />
@@ -327,11 +424,34 @@ export function Configuration({
             )}
           />
         </details>
-        <button>
-          {t("Preview", "جائزہ")} · {date}
-        </button>
+        <div className="setting-actions">
+          <label>
+            {t("Preview date", "جائزے کی تاریخ")}
+            <input
+              type="date"
+              required
+              value={date}
+              onChange={(e) => selectDate(e.target.value)}
+            />
+          </label>
+          <Button primary>{t("Preview", "جائزہ")}</Button>
+        </div>
         {preview && (
           <article>
+            <h3>
+              {t(
+                "Check slots before saving",
+                "محفوظ کرنے سے پہلے اوقات دیکھیں",
+              )}
+            </h3>
+            {!preview.slots?.length && (
+              <p className="warn">
+                {t(
+                  "No slots on this date. Check opening hours and breaks.",
+                  "اس تاریخ پر سلاٹ نہیں ہیں۔ اوقات اور وقفے دیکھیں۔",
+                )}
+              </p>
+            )}
             {preview.conflicts?.map((ref) => (
               <p key={ref} className="warn">
                 {t("Closure conflict", "بندش کا ٹکراؤ")} {ref}
@@ -354,7 +474,7 @@ export function Configuration({
           </article>
         )}
       </form>
-      <details>
+      <details id="staff">
         <summary>{t("Staff", "عملہ")}</summary>
         {data.staff.map((s) => (
           <div key={s.id} className="row my-2">

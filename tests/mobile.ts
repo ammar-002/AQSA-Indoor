@@ -62,7 +62,7 @@ async function main() {
     await owner.locator("input[name=login]").fill("mobiletest");
     await owner.locator("input[name=password]").fill(pass);
     await owner.getByRole("button", { name: "Sign in" }).click();
-    await owner.getByRole("button", { name: "Settings" }).click();
+    await owner.getByRole("button", { name: "Set up venue" }).click();
     await expect(owner.locator("html")).toHaveAttribute("data-theme", "light");
     await owner.getByText("+ Schedule rule").click();
     await owner.getByText("+ Payment account").click();
@@ -81,7 +81,25 @@ async function main() {
     })) {
       await owner.locator("[name=" + name + "]").fill(value);
     }
-    await owner.getByRole("button", { name: /Preview/ }).click();
+    await owner.getByLabel("Preview date").fill(shift(dateOf(Date.now()), 1));
+    await expect(owner.locator("[name=base]")).toHaveValue("1500");
+    const preview = owner.getByRole("button", { name: "Preview", exact: true });
+    const save = owner.getByRole("button", { name: "Save settings" });
+    await preview.click();
+    await expect(save).toBeVisible();
+    await owner.getByText("+ Special rate").click();
+    await expect(save).toHaveCount(0);
+    await expect(owner.locator("[name=kind1]")).toHaveValue("rate");
+    await owner.locator("[name=rate1]").fill("3000");
+    await preview.click();
+    await expect(owner.getByText(/Rs 3,000/).first()).toBeVisible();
+    await owner
+      .locator("#hours .settings-row")
+      .last()
+      .getByText("Remove")
+      .click();
+    await expect(save).toHaveCount(0);
+    await preview.click();
     await owner.getByRole("button", { name: "Save settings" }).click();
     await expect(owner.getByText("Saved")).toBeVisible();
     await owner.close();
@@ -223,6 +241,12 @@ async function main() {
     await expect(page.getByText("Gross received")).toBeVisible();
     await button("Settings").click();
     await expect(page.getByText("Hours & rates")).toBeVisible();
+    await button("Payments").click();
+    await expect(page.locator("[name=title0]")).toBeVisible();
+    await button("Pricing & schedule").click();
+    await expect(page.locator("[name=base]")).toHaveValue("1500");
+    await button("+ Break").click();
+    await expect(page.locator("[name=kind1]")).toHaveValue("break");
     await width();
     const cached = await page.evaluate(async () => {
       await navigator.serviceWorker.ready;

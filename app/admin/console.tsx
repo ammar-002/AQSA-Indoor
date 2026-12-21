@@ -122,6 +122,7 @@ function Console({ today }: { today: string }) {
     ["settings", t("Settings", "ترتیبات")],
   ];
   const go = (v: string) => {
+    window.scrollTo(0, 0);
     viewAs(v);
     pick(today);
     setPage(0);
@@ -153,7 +154,7 @@ function Console({ today }: { today: string }) {
           </button>
           <button onClick={() => signOut()}>{t("Sign out", "لاگ آؤٹ")}</button>
         </div>
-        {view !== "today" && (
+        {view !== "today" && view !== "settings" && (
           <label>
             {t("Date", "تاریخ")}
             <input
@@ -261,12 +262,19 @@ function Console({ today }: { today: string }) {
                   </>
                 )}
                 {!data.plan && (
-                  <p>
-                    {t(
-                      "Owner setup required in Settings.",
-                      "ترتیبات میں مالک کی معلومات درکار ہیں۔",
+                  <div className="arrival">
+                    <p>
+                      {t(
+                        "Owner setup required in Settings.",
+                        "ترتیبات میں مالک کی معلومات درکار ہیں۔",
+                      )}
+                    </p>
+                    {data.actor.owner && (
+                      <Button primary onClick={() => go("settings")}>
+                        {t("Set up venue", "گراؤنڈ کی ترتیبات")}
+                      </Button>
                     )}
-                  </p>
+                  </div>
                 )}
                 {view === "today" && (
                   <div className="queue-heading">
