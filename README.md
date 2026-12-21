@@ -4,6 +4,8 @@ Mobile-first Next.js application for one shared indoor ground. Customers use a p
 
 ## Appearance and venue setup
 
+On **Today**, choose a payment or booking count to filter the list. Select a booking row to see its reference, payment proof and available actions. Select the row again to collapse it. Overdue reviews, imminent arrivals and settlement warnings stay visible when rows are closed. Navigation is on the left on desktop and at the bottom on mobile.
+
 Use the sun or moon in the header to switch themes. A preference cookie keeps the choice across guest and admin pages for a year. Dark is the default. The homepage uses the first approved venue photo, with a generated cricket illustration in WebP format as the fallback.
 
 Owners can open **Set up venue** from Today or use **Settings**. Under **Hours & rates**, add an opening schedule, then use **Special rate** for price overrides and **Break** for downtime. The Saturday and Sunday option excludes Friday. Changing the preview date keeps the draft. Preview the slots again after any edit before saving.

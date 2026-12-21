@@ -266,7 +266,7 @@ export function Configuration({
         role="group"
         aria-label={t("Settings sections", "ترتیبات کے حصے")}
       >
-        {sections.map(([id, title], index) => (
+        {sections.map(([id, title]) => (
           <button
             key={id}
             type="button"
@@ -274,7 +274,6 @@ export function Configuration({
             aria-pressed={active === id}
             onClick={() => switchTo(id)}
           >
-            <span aria-hidden="true">{index + 1}</span>
             {title}
             {edits.includes(id) && <i aria-hidden="true" />}
           </button>
@@ -296,7 +295,7 @@ export function Configuration({
             {statusText()}
           </b>
         </div>
-        {changed.length > 0 && (
+        {changed.some(([id]) => id !== active) && (
           <small>
             {t("Pending", "باقی")} ·{" "}
             {changed.map(([, title]) => title).join(" / ")}
@@ -432,7 +431,7 @@ export function Configuration({
           <h2>{t("Hours & rates", "اوقات اور نرخ")}</h2>
           <p>
             {t(
-              "Set a standard price for each slot. Add a special rate for days or hours that cost more or less.",
+              "Special rates override the base price for selected days or hours.",
               "ایک سلاٹ کی عام قیمت لکھیں۔ مختلف دنوں یا اوقات کے لیے خصوصی نرخ شامل کریں۔",
             )}
           </p>
@@ -499,7 +498,7 @@ export function Configuration({
           </div>
           <p>
             {t(
-              "Add a schedule rule for opening hours. Equal times mean 24 hours. An end at or before the start means next day. A date overrides the weekday. Use one rule for each interval.",
+              "Add an opening rule for each time range. Equal times mean 24 hours. Earlier end times run overnight. Dates override weekdays.",
               "پہلے یا برابر اختتامی وقت کا مطلب اگلا دن ہے۔ تاریخ کو ترجیح حاصل ہے۔",
             )}
           </p>
@@ -544,7 +543,7 @@ export function Configuration({
           </label>
           {(["terms", "address", "hours", "facilities"] as const).map(
             (k, i) => (
-              <div key={k}>
+              <div key={k} className="language-pair">
                 <h3>
                   {
                     [
@@ -623,48 +622,44 @@ export function Configuration({
           />
         </section>
 
-        <div className="row editor-next">
-          {active !== "hours" && (
-            <button
-              type="button"
-              onClick={() => switchTo(active === "venue" ? "hours" : "venue")}
-            >
-              {t("Back", "واپس")}
-            </button>
-          )}
-          {active !== "payments" && (
-            <button
-              type="button"
-              onClick={() =>
-                switchTo(active === "hours" ? "venue" : "payments")
-              }
-            >
-              {t("Next", "اگلا")} · {sections[active === "hours" ? 1 : 2][1]}
-            </button>
-          )}
-        </div>
-        <p>
-          {t(
-            "Preview the selected day, then save all venue changes together. Staff access is managed separately.",
-            "منتخب دن کا جائزہ لیں، پھر گراؤنڈ کی تمام تبدیلیاں اکٹھی محفوظ کریں۔ عملے کی رسائی الگ ہے۔",
-          )}
-        </p>
-        <div className="setting-actions">
-          <label>
-            {t("Preview date", "جائزے کی تاریخ")}
-            <input
-              name="previewDate"
-              type="date"
-              required
-              value={date}
-              onChange={(e) => {
-                selectDate(e.target.value);
-                set(undefined);
-                flag(false);
-              }}
-            />
-          </label>
-          <Button primary>{t("Preview", "جائزہ")}</Button>
+        <div className="editor-footer">
+          <div className="row editor-next">
+            {active !== "hours" && (
+              <button
+                type="button"
+                onClick={() => switchTo(active === "venue" ? "hours" : "venue")}
+              >
+                {t("Back", "واپس")}
+              </button>
+            )}
+            {active !== "payments" && (
+              <button
+                type="button"
+                onClick={() =>
+                  switchTo(active === "hours" ? "venue" : "payments")
+                }
+              >
+                {t("Next", "اگلا")} · {sections[active === "hours" ? 1 : 2][1]}
+              </button>
+            )}
+          </div>
+          <div className="setting-actions">
+            <label>
+              {t("Preview date", "جائزے کی تاریخ")}
+              <input
+                name="previewDate"
+                type="date"
+                required
+                value={date}
+                onChange={(e) => {
+                  selectDate(e.target.value);
+                  set(undefined);
+                  flag(false);
+                }}
+              />
+            </label>
+            <Button primary>{t("Preview", "جائزہ")}</Button>
+          </div>
         </div>
         {preview && (
           <article ref={review} tabIndex={-1} className="review-settings">
@@ -780,12 +775,6 @@ export function Configuration({
           <button>{t("Add staff", "عملہ شامل کریں")}</button>
         </form>
       </section>
-      <p>
-        {t(
-          "Install from your browser menu or Share → Add to Home Screen.",
-          "براؤزر مینو یا شیئر سے ہوم اسکرین پر شامل کریں۔",
-        )}
-      </p>
     </>
   );
 }

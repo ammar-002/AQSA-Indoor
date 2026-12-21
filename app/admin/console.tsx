@@ -11,6 +11,7 @@ import {
   Label,
   Slots,
   cash,
+  clock,
   range,
   useLive,
   useSubmit,
@@ -166,7 +167,10 @@ function Console({ today }: { today: string }) {
   if (error === "login") return <Login />;
   return (
     <div className="console">
-      <nav>
+      <nav aria-label={t("Admin panel", "انتظامی پینل")}>
+        <strong className="rail-label">
+          {t("Admin panel", "انتظامی پینل")}
+        </strong>
         {tabs.map(([v, title]) => (
           <button
             key={v}
@@ -179,20 +183,29 @@ function Console({ today }: { today: string }) {
             {title}
           </button>
         ))}
+        {data && (
+          <div className="rail-user">
+            <span aria-hidden="true">
+              {data.actor.login.slice(0, 1).toUpperCase()}
+            </span>
+            <div>
+              <strong>{data.actor.login}</strong>
+              <small>
+                {data.actor.owner ? t("Owner", "مالک") : t("Staff", "عملہ")}
+              </small>
+            </div>
+          </div>
+        )}
       </nav>
       <section className="workspace">
         <div className="console-title">
           <div>
             <h1>{tabs.find((a) => a[0] === view)?.[1]}</h1>
-            <small>
-              {view === "settings" ? (
-                t("Venue management", "گراؤنڈ کا انتظام")
-              ) : (
-                <>
-                  <bdi>{date}</bdi> · {t("Karachi", "کراچی")}
-                </>
-              )}
-            </small>
+            {view === "today" && (
+              <small>
+                <bdi>{date}</bdi> · {t("Karachi", "کراچی")}
+              </small>
+            )}
           </div>
           {view !== "settings" && (
             <button aria-label={t("Refresh", "تازہ کریں")} onClick={reload}>
@@ -209,7 +222,7 @@ function Console({ today }: { today: string }) {
           </button>
         </div>
         {view !== "today" && view !== "settings" && (
-          <label>
+          <label className="work-date">
             {t("Date", "تاریخ")}
             <input
               type="date"
@@ -226,7 +239,7 @@ function Console({ today }: { today: string }) {
         {["bookings", "reports"].includes(view) && (
           <form
             key={view}
-            className="panel"
+            className="panel filter-bar"
             onSubmit={(e) => {
               e.preventDefault();
               const f = fields(e.currentTarget);
@@ -276,7 +289,7 @@ function Console({ today }: { today: string }) {
                 </label>
               </>
             )}
-            <button>{t("Apply", "لاگو کریں")}</button>
+            <Button primary>{t("Apply", "لاگو کریں")}</Button>
           </form>
         )}
         <ErrorText error={error} />
@@ -316,7 +329,7 @@ function Console({ today }: { today: string }) {
                     open={() => go("calendar")}
                   />
                 )}
-                {view !== "bookings" && (
+                {view !== "bookings" && data.plan && (
                   <>
                     <Editor
                       key={date + (moving?.id || "")}
@@ -329,11 +342,11 @@ function Console({ today }: { today: string }) {
                   </>
                 )}
                 {!data.plan && (
-                  <div className="arrival">
+                  <div className="arrival setup-prompt">
                     <p>
                       {t(
-                        "Owner setup required in Settings.",
-                        "ترتیبات میں مالک کی معلومات درکار ہیں۔",
+                        "Set opening hours, venue details and payment accounts to start taking bookings.",
+                        "بکنگ شروع کرنے کے لیے اوقات، گراؤنڈ کی تفصیل اور ادائیگی کے اکاؤنٹ درج کریں۔",
                       )}
                     </p>
                     {data.actor.owner && (
@@ -361,29 +374,41 @@ function Console({ today }: { today: string }) {
                     )}
                   </div>
                 )}
-                {!data.bookings.length && (
-                  <p>{t("No bookings found.", "کوئی بکنگ نہیں۔")}</p>
-                )}
-                {[...data.bookings]
-                  .sort(
-                    (a, b) =>
-                      Number(b.status === "review") -
-                      Number(a.status === "review"),
-                  )
-                  .map((b) => (
-                    <VisitCard
-                      key={b.id + b.updated}
-                      b={b}
-                      data={data}
-                      run={run}
-                      move={() => {
-                        go("calendar");
-                        pick(dateOf(b.start));
-                        move(b);
-                        window.scrollTo(0, 0);
-                      }}
-                    />
-                  ))}
+                <div className="booking-list">
+                  <div className="booking-grid booking-head" aria-hidden="true">
+                    <span>{t("Customer", "کسٹمر")}</span>
+                    <span>{t("Date & time", "تاریخ اور وقت")}</span>
+                    <span>{t("Status", "حالت")}</span>
+                    <span>{t("Due", "بقایا")}</span>
+                  </div>
+                  {!data.bookings.length && (
+                    <p className="empty-list">
+                      {filter
+                        ? t("No matching bookings", "کوئی بکنگ نہیں ملی")
+                        : t("No bookings to show", "کوئی بکنگ نہیں ہے")}
+                    </p>
+                  )}
+                  {[...data.bookings]
+                    .sort(
+                      (a, b) =>
+                        Number(b.status === "review") -
+                        Number(a.status === "review"),
+                    )
+                    .map((b) => (
+                      <BookingRow
+                        key={b.id + b.updated}
+                        b={b}
+                        data={data}
+                        run={run}
+                        move={() => {
+                          go("calendar");
+                          pick(dateOf(b.start));
+                          move(b);
+                          window.scrollTo(0, 0);
+                        }}
+                      />
+                    ))}
+                </div>
                 <div className="row">
                   {page > 0 && (
                     <button onClick={() => setPage(page - 1)}>←</button>
@@ -446,8 +471,15 @@ function Editor({
                 b.status,
               ),
           );
-          if (b)
-            document.getElementById(b.id)?.scrollIntoView({ block: "center" });
+          if (b) {
+            const row = document.getElementById(b.id);
+            row
+              ?.querySelector<HTMLButtonElement>(
+                ".booking-grid[aria-expanded=false]",
+              )
+              ?.click();
+            row?.scrollIntoView({ block: "center" });
+          }
         }}
       />
       {moving && <button onClick={stop}>{t("Stop moving", "واپس")}</button>}
@@ -522,7 +554,7 @@ function Editor({
     </details>
   );
 }
-function VisitCard({
+function BookingRow({
   b,
   data,
   run,
@@ -534,7 +566,8 @@ function VisitCard({
   move: () => void;
 }) {
   const { t } = useText(),
-    [message, set] = useState("");
+    [message, set] = useState(""),
+    [expanded, expand] = useState(false);
   const id = b.id,
     due = b.total - b.paid,
     review = b.status === "review",
@@ -576,18 +609,37 @@ function VisitCard({
       </article>
     );
   return (
-    <article id={b.id}>
-      <div className="row">
-        <strong>
-          {b.name} · <bdi>{b.phone}</bdi>
-        </strong>
-        <span className="accent">
+    <article className="booking-row" id={b.id}>
+      <button
+        type="button"
+        className="booking-grid"
+        aria-expanded={expanded}
+        aria-controls={"actions-" + b.id}
+        onClick={() => expand(!expanded)}
+      >
+        <span>
+          <strong>{b.name}</strong>
+          <small>
+            <bdi>{b.phone}</bdi>
+          </small>
+        </span>
+        <span>
+          <bdi>
+            {clock(b.start)} – {clock(b.end)}
+          </bdi>
+          <small>
+            <bdi>
+              {dateOf(b.start)}
+              {dateOf(b.end) !== dateOf(b.start) ? " – " + dateOf(b.end) : ""}
+            </bdi>
+          </small>
+        </span>
+        <span className={review ? "warn" : active ? "accent" : ""}>
           <Label code={b.status} />
         </span>
-      </div>
-      <p dir="ltr">
-        {range(b.start, b.end)} · {b.ref}
-      </p>
+        <bdi>{cash(b.status === "cancelled" ? 0 : Math.max(0, due))}</bdi>
+        <Icon name="chevron" />
+      </button>
       {review && Date.now() - b.updated > 900000 && (
         <p className="warn">{t("Review overdue", "فوری جانچ کریں")}</p>
       )}
@@ -598,138 +650,160 @@ function VisitCard({
             {t("Starts within an hour", "ایک گھنٹے میں شروع")}
           </p>
         )}
-      <p>
-        {cash(b.total)} · {t("Paid", "ادا شدہ")} {cash(b.paid)} ·{" "}
-        {t("Due", "بقایا")}{" "}
-        {cash(b.status === "cancelled" ? 0 : Math.max(0, due))}
-      </p>
       {(due < 0 || (b.status === "cancelled" && b.paid > 0)) && (
         <p className="warn">{t("Settlement required", "حساب درکار ہے")}</p>
       )}
-      {b.reason && <p>{b.reason}</p>}
-      {review && (
-        <>
-          <div className="review-form">
-            <a
-              href={"/api/admin/proof/" + b.proof}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <img
-                className="max-h-80"
-                alt={t("Proof", "ثبوت")}
-                src={"/api/admin/proof/" + b.proof}
-              />
-            </a>
-            <div>
-              <h3>
-                {t("Expected advance", "پیشگی رقم")} {cash(b.advance)}
-              </h3>
-              {payment(
-                "approve",
-                t("Verify receipt & confirm", "وصولی کی تصدیق کریں"),
-                b.advance,
+      <div
+        hidden={!expanded}
+        id={"actions-" + b.id}
+        className="booking-actions"
+      >
+        {expanded && (
+          <>
+            <strong dir="ltr">{b.ref}</strong>
+            <p>
+              {cash(b.total)} · {t("Paid", "ادا شدہ")} {cash(b.paid)} ·{" "}
+              {t("Due", "بقایا")}{" "}
+              {cash(b.status === "cancelled" ? 0 : Math.max(0, due))}
+            </p>
+            {b.reason && <p>{b.reason}</p>}
+            {review && (
+              <>
+                <div className="review-form">
+                  <a
+                    href={"/api/admin/proof/" + b.proof}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <img
+                      className="max-h-80"
+                      alt={t("Proof", "ثبوت")}
+                      src={"/api/admin/proof/" + b.proof}
+                    />
+                  </a>
+                  <div>
+                    <h3>
+                      {t("Expected advance", "پیشگی رقم")} {cash(b.advance)}
+                    </h3>
+                    {payment(
+                      "approve",
+                      t("Verify receipt & confirm", "وصولی کی تصدیق کریں"),
+                      b.advance,
+                    )}
+                  </div>
+                </div>
+                <div className="row my-3">
+                  <button onClick={() => reason("correction")}>
+                    {t("Request correction", "درست ثبوت مانگیں")}
+                  </button>
+                  <button onClick={() => reason("reject")}>
+                    {t("Reject", "مسترد")}
+                  </button>
+                </div>
+              </>
+            )}
+            {["confirmed", "completed", "no-show"].includes(b.status) &&
+              due > 0 && (
+                <details>
+                  <summary>{t("Collect payment", "رقم وصول کریں")}</summary>
+                  {payment("collect", t("Collect", "وصول کریں"), due)}
+                </details>
+              )}
+            {group?.monthly && (
+              <details>
+                <summary>
+                  {t("Monthly receipt", "ماہانہ ادائیگی")} {b.month}
+                </summary>
+                {payment(
+                  "monthly",
+                  t("Allocate oldest first", "پہلے پرانی رقم ادا کریں"),
+                  0,
+                )}
+              </details>
+            )}
+            {data.actor.owner && b.paid > 0 && (
+              <details>
+                <summary>{t("Refund", "رقم واپس کریں")}</summary>
+                {payment(
+                  "refund",
+                  t("Record refund", "واپسی درج کریں"),
+                  b.paid,
+                )}
+              </details>
+            )}
+            <div className="row">
+              {active && b.start > Date.now() && (
+                <button onClick={move}>{t("Move", "بدلیں")}</button>
+              )}
+              {active &&
+                b.end <= Date.now() &&
+                ["completed", "no-show"].map((action) => (
+                  <button key={action} onClick={() => run(action, { id })}>
+                    <Label code={action} />
+                  </button>
+                ))}
+              {["confirmed", "review", "held", "correction"].includes(
+                b.status,
+              ) && (
+                <button onClick={() => reason("cancel")}>
+                  {t("Cancel booking", "منسوخ کریں")}
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  if (
+                    confirm(
+                      t(
+                        "Verified identity? This replaces the previous private link.",
+                        "شناخت چیک کی؟ پرانا لنک ختم ہو جائے گا۔",
+                      ),
+                    )
+                  )
+                    run("replace", { id }, (r) =>
+                      set(
+                        wa(
+                          b.phone,
+                          [
+                            b.lang === "ur"
+                              ? "اقصیٰ انڈور گیمز، بکنگ کی تازہ معلومات"
+                              : "Aqsa Indoor Games booking update",
+                            b.ref,
+                            range(b.start, b.end),
+                            b.lang === "ur"
+                              ? (
+                                  {
+                                    confirmed: "تصدیق",
+                                    correction: "درست ثبوت بھیجیں",
+                                    cancelled: "منسوخ",
+                                  } as Record<string, string>
+                                )[b.status] || "تفصیل دیکھیں"
+                              : b.status,
+                            ["correction", "cancelled", "rejected"].includes(
+                              b.status,
+                            )
+                              ? b.reason
+                              : "",
+                            location.origin + r.link,
+                          ].join("\n"),
+                        ),
+                      ),
+                    );
+                }}
+              >
+                WhatsApp
+              </button>
+              {message && (
+                <a className="cta primary" href={message}>
+                  {t("Open message", "پیغام کھولیں")}
+                </a>
               )}
             </div>
-          </div>
-          <div className="row my-3">
-            <button onClick={() => reason("correction")}>
-              {t("Request correction", "درست ثبوت مانگیں")}
-            </button>
-            <button onClick={() => reason("reject")}>
-              {t("Reject", "مسترد")}
-            </button>
-          </div>
-        </>
-      )}
-      {["confirmed", "completed", "no-show"].includes(b.status) && due > 0 && (
-        <details>
-          <summary>{t("Collect payment", "رقم وصول کریں")}</summary>
-          {payment("collect", t("Collect", "وصول کریں"), due)}
-        </details>
-      )}
-      {group?.monthly && (
-        <details>
-          <summary>
-            {t("Monthly receipt", "ماہانہ ادائیگی")} {b.month}
-          </summary>
-          {payment(
-            "monthly",
-            t("Allocate oldest first", "پہلے پرانی رقم ادا کریں"),
-            0,
-          )}
-        </details>
-      )}
-      {data.actor.owner && b.paid > 0 && (
-        <details>
-          <summary>{t("Refund", "رقم واپس کریں")}</summary>
-          {payment("refund", t("Record refund", "واپسی درج کریں"), b.paid)}
-        </details>
-      )}
-      <div className="row">
-        {active && b.start > Date.now() && (
-          <button onClick={move}>{t("Move", "بدلیں")}</button>
-        )}
-        {active &&
-          b.end <= Date.now() &&
-          ["completed", "no-show"].map((action) => (
-            <button key={action} onClick={() => run(action, { id })}>
-              <Label code={action} />
-            </button>
-          ))}
-        {["confirmed", "review", "held", "correction"].includes(b.status) && (
-          <button onClick={() => reason("cancel")}>
-            {t("Cancel booking", "منسوخ کریں")}
-          </button>
-        )}
-        <button
-          onClick={() => {
-            if (
-              confirm(
-                t(
-                  "Verified identity? This replaces the previous private link.",
-                  "شناخت چیک کی؟ پرانا لنک ختم ہو جائے گا۔",
-                ),
-              )
-            )
-              run("replace", { id }, (r) =>
-                set(
-                  wa(
-                    b.phone,
-                    [
-                      b.lang === "ur"
-                        ? "اقصیٰ انڈور گیمز، بکنگ کی تازہ معلومات"
-                        : "Aqsa Indoor Games booking update",
-                      b.ref,
-                      range(b.start, b.end),
-                      b.lang === "ur"
-                        ? (
-                            {
-                              confirmed: "تصدیق",
-                              correction: "درست ثبوت بھیجیں",
-                              cancelled: "منسوخ",
-                            } as Record<string, string>
-                          )[b.status] || "تفصیل دیکھیں"
-                        : b.status,
-                      ["correction", "cancelled", "rejected"].includes(b.status)
-                        ? b.reason
-                        : "",
-                      location.origin + r.link,
-                    ].join("\n"),
-                  ),
-                ),
-              );
-          }}
-        >
-          WhatsApp
-        </button>
-        {message && (
-          <a className="cta primary" href={message}>
-            {t("Open message", "پیغام کھولیں")}
-          </a>
+            {group && (
+              <Recurring date={dateOf(b.start)} run={run} group={group} />
+            )}
+          </>
         )}
       </div>
-      {group && <Recurring date={dateOf(b.start)} run={run} group={group} />}
     </article>
   );
 }
@@ -745,7 +819,7 @@ function Reports({ data, run }: { data: Report; run: Run }) {
   ];
   return (
     <>
-      <div className="grid gap-2 grid-cols-2 md:grid-cols-3">
+      <div className="report-grid">
         {Object.values(data.totals).map((n, i) => (
           <article key={i}>
             <small>{labels[i]}</small>

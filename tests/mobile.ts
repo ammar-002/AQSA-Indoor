@@ -68,6 +68,14 @@ async function main() {
       owner.getByRole("button", { name, exact: true });
     const status = owner.locator(".edit-status");
     await expect(status).toContainText("Setup incomplete");
+    await owner.setViewportSize({ width: 1280, height: 800 });
+    await expect(owner.locator(".rail-user")).toBeVisible();
+    await expect(owner.locator('nav [aria-current="page"]')).toHaveText(
+      "Settings",
+    );
+    await expect(owner.locator("[name=advance]")).toBeInViewport();
+    await owner.setViewportSize({ width: 360, height: 780 });
+    await expect(owner.locator(".rail-user")).toBeHidden();
     await expect(section("Pricing & schedule")).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -259,6 +267,15 @@ async function main() {
     );
     await width();
     page.on("dialog", (d) => d.accept());
+    const guestRow = page.getByRole("button", { name: /Mobile guest/ });
+    await expect(guestRow).toHaveAttribute("aria-expanded", "false");
+    await expect(button("Verify receipt & confirm")).toHaveCount(0);
+    await guestRow.click();
+    await expect(guestRow).toHaveAttribute("aria-expanded", "true");
+    await width();
+    await guestRow.click();
+    await expect(button("Verify receipt & confirm")).toHaveCount(0);
+    await guestRow.click();
     await button("Verify receipt & confirm").click();
     await expect(page.getByText("Saved")).toBeVisible();
     await button("Calendar").click();
@@ -268,6 +285,12 @@ async function main() {
       page.getByLabel("Date", { exact: true }).fill(tomorrow),
     ]);
     await expect(page.getByText(/Mobile guest/)).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.locator(".booking-head")).toBeVisible();
+    await guestRow.click();
+    await expect(button("WhatsApp")).toBeVisible();
+    await page.setViewportSize({ width: 360, height: 780 });
+    await expect(page.locator(".booking-head")).toBeHidden();
     await Promise.all([
       page.waitForResponse(
         (r) =>

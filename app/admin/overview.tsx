@@ -4,6 +4,7 @@ import type { Daily } from "./shared";
 import { dateOf } from "@/lib/calendar";
 
 const icons: Record<string, string> = {
+  chevron: "m6 9 6 6 6-6",
   today: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   calendar: "M3 5h18v16H3zM3 10h18M7 3v4m10-4v4M8 15h3",
   bookings: "M5 4h14v17H5zM9 3h6v3H9zM9 11h6m-6 5h6",
@@ -82,32 +83,34 @@ export function Overview({
           );
         })}
       </div>
-      <div className="arrival">
-        <div>
-          <small>{t("Next arrival", "اگلی آمد")}</small>
-          <strong>
-            {next ? (
-              <>
-                {next.name} · <bdi>{clock(next.start)}</bdi>
-              </>
-            ) : (
-              t("No more arrivals today", "آج مزید آمد نہیں")
-            )}
-          </strong>
+      {data.plan && (
+        <div className="arrival">
+          <div>
+            <small>{t("Next arrival", "اگلی آمد")}</small>
+            <strong>
+              {next ? (
+                <>
+                  {next.name} · <bdi>{clock(next.start)}</bdi>
+                </>
+              ) : (
+                t("No more arrivals today", "آج مزید آمد نہیں")
+              )}
+            </strong>
+          </div>
+          {next && (
+            <div>
+              <small>{t("Due at arrival", "بقایا")}</small>
+              <strong>{cash(next.due)}</strong>
+            </div>
+          )}
+          {free.length > 0 && (
+            <div>
+              <small>{t("Next free slot", "اگلا دستیاب وقت")}</small>
+              <strong dir="ltr">{clock(free[0].start)}</strong>
+            </div>
+          )}
         </div>
-        {next && (
-          <div>
-            <small>{t("Due at arrival", "بقایا")}</small>
-            <strong>{cash(next.due)}</strong>
-          </div>
-        )}
-        {free.length > 0 && (
-          <div>
-            <small>{t("Next free slot", "اگلا دستیاب وقت")}</small>
-            <strong dir="ltr">{clock(free[0].start)}</strong>
-          </div>
-        )}
-      </div>
+      )}
     </section>
   );
 }
