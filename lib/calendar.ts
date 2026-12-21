@@ -176,6 +176,14 @@ export function slots(
   }
   return result.sort((a, b) => a.start - b.start);
 }
+export function advanceFor(
+  total: number,
+  p: Pick<Plan, "percent" | "advance">,
+) {
+  return p.percent
+    ? Math.round((total * p.advance) / 100)
+    : Math.min(total, p.advance);
+}
 export function quote(lines: Slot[], p: Pick<Plan, "percent" | "advance">) {
   if (
     !lines.length ||
@@ -188,9 +196,7 @@ export function quote(lines: Slot[], p: Pick<Plan, "percent" | "advance">) {
   const total = lines.reduce((n, s) => n + s.price, 0);
   return {
     total,
-    advance: p.percent
-      ? Math.round((total * p.advance) / 100)
-      : Math.min(total, p.advance),
+    advance: advanceFor(total, p),
     start: lines[0].start,
     end: lines.at(-1)!.end,
   };

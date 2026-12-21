@@ -4,11 +4,11 @@ import "./dashboard.css";
 import { AccountSecurity } from "./security";
 import { Overview, Icon } from "./overview";
 import { signIn, signOut } from "next-auth/react";
-import { dateOf, shift, type Slot } from "@/lib/calendar";
+import { advanceFor, dateOf, shift, type Slot } from "@/lib/calendar";
+import { CustomBooking } from "./custom-booking";
 import {
   Button,
   ErrorText,
-  GuestFields,
   Label,
   Slots,
   cash,
@@ -20,6 +20,7 @@ import {
   wa,
 } from "../ui";
 import {
+  BookingFields,
   type Run,
   type Daily,
   type Setup,
@@ -393,6 +394,7 @@ function Console({ today }: { today: string }) {
                   data.missing !== "hours" && (
                     <>
                       <Editor
+                        date={date}
                         key={view + date + (moving?.id || "")}
                         calendar={view === "calendar"}
                         data={data}
@@ -542,12 +544,14 @@ function SetupAlert({
   );
 }
 function Editor({
+  date,
   calendar,
   data,
   moving,
   run,
   stop,
 }: {
+  date: string;
   calendar: boolean;
   data: Daily;
   moving?: Visit;
@@ -556,12 +560,14 @@ function Editor({
 }) {
   const { t, lang } = useText(),
     [starts, set] = useState<number[]>([]),
+    [custom, setCustom] = useState(false),
     [block, toggle] = useState(false);
   const lines = data.slots.filter((s) => starts.includes(s.start)),
     expected = lines.reduce((n, s) => n + s.price, 0);
   const p = data.plan;
   if (!p) return null;
-  if (!data.slots.length)
+  const allowCustom = data.actor.owner && !moving;
+  if (!data.slots.length && !allowCustom)
     return (
       <p className="panel">
         {t(
@@ -571,9 +577,7 @@ function Editor({
         {moving && <button onClick={stop}>{t("Stop moving", "واپس")}</button>}
       </p>
     );
-  const advance = p.percent
-    ? Math.round((expected * p.advance) / 100)
-    : Math.min(expected, p.advance);
+  const advance = advanceFor(expected, p);
   return (
     <details className="slot-editor" open={!!moving || calendar || undefined}>
       <summary className={calendar ? "" : "primary"}>
@@ -583,106 +587,137 @@ function Editor({
           : t("+ Add booking or block time", "بکنگ یا بند وقت شامل کریں")}
         <Icon name="chevron" />
       </summary>
-      <p>
-        {t(
-          "Pick consecutive free slots to book or block. Select a booked time to see the booking.",
-          "بکنگ یا وقت بند کرنے کے لیے مسلسل دستیاب سلاٹ منتخب کریں۔ تفصیل کے لیے بک کیا ہوا وقت منتخب کریں۔",
-        )}
-      </p>
-      <div className="slot-grid">
-        <Slots
-          slots={data.slots}
-          chosen={starts}
-          choose={set}
-          inspect={(s) => {
-            const b = data.bookings.find(
-              (b) =>
-                b.start < s.end &&
-                b.end > s.start &&
-                ["confirmed", "review", "held", "correction", "block"].includes(
-                  b.status,
-                ),
-            );
-            if (b) {
-              const row = document.getElementById(b.id);
-              row
-                ?.querySelector<HTMLButtonElement>(
-                  ".booking-grid[aria-expanded=false]",
-                )
-                ?.click();
-              row?.scrollIntoView({ block: "center" });
-            }
+      {allowCustom && (
+        <div className="time-mode">
+          <button aria-pressed={!custom} onClick={() => setCustom(false)}>
+            {t("Fixed slots", "مقررہ سلاٹ")}
+          </button>
+          <button aria-pressed={custom} onClick={() => setCustom(true)}>
+            {t("Custom time", "اپنا وقت")}
+          </button>
+        </div>
+      )}
+      {allowCustom && custom ? (
+        <CustomBooking
+          date={date}
+          plan={p}
+          run={run}
+          done={() => {
+            setCustom(false);
+            set([]);
+            toggle(false);
           }}
         />
-      </div>
-      {moving && <button onClick={stop}>{t("Stop moving", "واپس")}</button>}
-      {!!lines.length && (
-        <form
-          key={expected}
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = fields(e.currentTarget),
-              choice = { starts, expected };
-            const done = () => {
-              set([]);
-              stop();
-            };
-            if (moving) {
-              if (
-                confirm(
-                  range(lines[0].start, lines.at(-1)!.end) +
-                    " · " +
-                    cash(expected - moving.total),
-                )
-              )
-                run("move", { id: moving.id, ...choice }, done);
-            } else if (block)
-              run("block", { ...choice, reason: f.reason }, done);
-            else
-              run(
-                "walk",
-                {
-                  ...choice,
-                  lang,
-                  ...f,
-                  amount: paisa(f.amount),
-                  reason: f.reason || undefined,
-                },
-                done,
-              );
-          }}
-        >
-          <h3>
-            {cash(expected)} · {t("Advance", "پیشگی")} {cash(advance)}
-          </h3>
-          {moving ? (
-            <p>
-              {t("Difference", "فرق")} {cash(expected - moving.total)}
-            </p>
-          ) : (
-            <>
-              <label className="row">
-                <input
-                  type="checkbox"
-                  checked={block}
-                  onChange={(e) => toggle(e.target.checked)}
-                />
-                {t("Block time", "وقت بند کریں")}
-              </label>
-              {block ? (
-                <Reason />
+      ) : !data.slots.length ? (
+        <p>
+          {t(
+            "No full slots scheduled for this date.",
+            "اس تاریخ پر مکمل سلاٹ دستیاب نہیں۔",
+          )}
+        </p>
+      ) : (
+        <>
+          <p>
+            {t(
+              "Pick consecutive free slots to book or block. Select a booked time to see the booking.",
+              "بکنگ یا وقت بند کرنے کے لیے مسلسل دستیاب سلاٹ منتخب کریں۔ تفصیل کے لیے بک کیا ہوا وقت منتخب کریں۔",
+            )}
+          </p>
+          <div className="slot-grid">
+            <Slots
+              slots={data.slots}
+              chosen={starts}
+              choose={set}
+              inspect={(s) => {
+                const b = data.bookings.find(
+                  (b) =>
+                    b.start < s.end &&
+                    b.end > s.start &&
+                    [
+                      "confirmed",
+                      "review",
+                      "held",
+                      "correction",
+                      "block",
+                    ].includes(b.status),
+                );
+                if (b) {
+                  const row = document.getElementById(b.id);
+                  row
+                    ?.querySelector<HTMLButtonElement>(
+                      ".booking-grid[aria-expanded=false]",
+                    )
+                    ?.click();
+                  row?.scrollIntoView({ block: "center" });
+                }
+              }}
+            />
+          </div>
+          {moving && <button onClick={stop}>{t("Stop moving", "واپس")}</button>}
+          {!!lines.length && (
+            <form
+              key={expected}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = fields(e.currentTarget),
+                  choice = { starts, expected };
+                const done = () => {
+                  set([]);
+                  stop();
+                };
+                if (moving) {
+                  if (
+                    confirm(
+                      range(lines[0].start, lines.at(-1)!.end) +
+                        " · " +
+                        cash(expected - moving.total),
+                    )
+                  )
+                    run("move", { id: moving.id, ...choice }, done);
+                } else if (block)
+                  run("block", { ...choice, reason: f.reason }, done);
+                else
+                  run(
+                    "walk",
+                    {
+                      ...choice,
+                      lang,
+                      ...f,
+                      amount: paisa(f.amount),
+                      reason: f.reason || undefined,
+                    },
+                    done,
+                  );
+              }}
+            >
+              <h3>
+                {cash(expected)} · {t("Advance", "پیشگی")} {cash(advance)}
+              </h3>
+              {moving ? (
+                <p>
+                  {t("Difference", "فرق")} {cash(expected - moving.total)}
+                </p>
               ) : (
                 <>
-                  <GuestFields />
-                  <Money value={advance} />
-                  <Methods />
-                  {data.actor.owner && <Reason optional />}
+                  <label className="row">
+                    <input
+                      type="checkbox"
+                      checked={block}
+                      onChange={(e) => toggle(e.target.checked)}
+                    />
+                    {t("Block time", "وقت بند کریں")}
+                  </label>
+                  {block ? (
+                    <Reason />
+                  ) : (
+                    <BookingFields advance={advance} owner={data.actor.owner} />
+                  )}
                 </>
               )}
-            </>
+              <Button primary>{t("Save", "محفوظ کریں")}</Button>
+            </form>
           )}
-          <Button primary>{t("Save", "محفوظ کریں")}</Button>
-        </form>
+        </>
       )}
     </details>
   );

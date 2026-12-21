@@ -491,6 +491,26 @@ async function main() {
       .fill("+923009876543");
     await button("Save").click();
     await expect(page.getByText(/Phone booking/)).toBeVisible();
+    await button("Custom time").click();
+    const hours = page.locator(".custom-hours input");
+    await hours.first().fill("10:40");
+    await expect(page.getByText(/Time unavailable/)).toBeVisible();
+    await hours.first().fill("17:40");
+    await expect(hours.last()).toHaveValue("18:40");
+    await expect(page.locator(".custom-quote")).toContainText("Rs 1,500");
+    await hours.last().fill("19:10");
+    await expect(page.locator(".custom-quote")).toContainText("Rs 2,250");
+    const exact = page.locator(".custom-booking");
+    await exact.getByLabel("Change price").check();
+    await exact.getByLabel("Final price (PKR)").fill("2000");
+    await expect(exact.locator("[name=amount]")).toHaveValue("450");
+    await exact.locator("[name=name]").fill("Custom guest");
+    await exact.locator("[name=phone]").fill("03001234567");
+    await exact.locator("[name=reason]").fill("Owner discount");
+    await width();
+    await button("Save booking").click();
+    await expect(page.getByText(/Custom guest/)).toBeVisible();
+    await expect(page.locator(".slot-grid")).toBeVisible();
     await button("Bookings").click();
     await button("Next day").click();
     await expect(page.getByLabel("Date", { exact: true })).toHaveValue(

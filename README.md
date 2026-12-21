@@ -8,6 +8,12 @@ Open /admin → Password, enter the current password and repeat the new one. Use
 
 For this single venue, booking and payment writes share a MySQL row lock. Approval, correction and rejection require the exact pending proof ID. Refresh and inspect the latest receipt if another reviewer acted first. Owner reports compare money received by method against refunds and negative corrections using the selected payment period and method.
 
+### Custom booking times
+
+Owners can open Calendar → Add booking or block time → Custom time. Choose the start and end in Karachi time. An earlier end means the next day. The initial end is one configured slot later. Rates apply per configured slot and are prorated by the minute, rounding the total once to the nearest paisa. Changing the price requires a reason. Confirm the amount received and save. Saving checks the time and quote again under the venue lock.
+
+Staff and visitors keep fixed slots. A 05:40–06:40 booking blocks both overlapping hourly slots. An owner can book another exact time starting at 06:40 if the venue is open. Breaks, closed dates and active holds still apply.
+
 ## Visitor booking
 
 The homepage shows upcoming times and a guide. A visitor can pick consecutive slots, review the total and advance, then enter contact details. **Edit time** keeps the contact fields while the page stays open. **Reserve and pay** creates a temporary hold. The customer transfers the advance manually and uploads proof. Staff verify it before a booking is confirmed.

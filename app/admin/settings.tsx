@@ -21,14 +21,7 @@ import {
 import { shift, dateOf } from "@/lib/calendar";
 import { config, type Settings } from "@/lib/input";
 import { Icon } from "./overview";
-const at = (n: number) =>
-  String(Math.floor(n / 60) % 24).padStart(2, "0") +
-  ":" +
-  String(n % 60).padStart(2, "0");
-function mins(s: string) {
-  const [h, m] = s.split(":").map(Number);
-  return h * 60 + m;
-}
+import { at, mins } from "./shared";
 function useDays() {
   const { ur } = useText();
   return ur

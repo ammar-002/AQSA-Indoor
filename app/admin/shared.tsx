@@ -1,7 +1,33 @@
 "use client";
 import type { dashboard } from "@/lib/dashboard";
 import type { Slot } from "@/lib/calendar";
-import { useText } from "../ui";
+import { GuestFields, useText } from "../ui";
+export const at = (n: number) =>
+  String(Math.floor(n / 60) % 24).padStart(2, "0") +
+  ":" +
+  String(n % 60).padStart(2, "0");
+export function mins(s: string) {
+  const [h, m] = s.split(":").map(Number);
+  return h * 60 + m;
+}
+export function BookingFields({
+  advance,
+  owner,
+  requireReason = false,
+}: {
+  advance: number;
+  owner: boolean;
+  requireReason?: boolean;
+}) {
+  return (
+    <>
+      <GuestFields />
+      <Money key={advance} value={advance} />
+      <Methods />
+      {owner && <Reason optional={!requireReason} />}
+    </>
+  );
+}
 type Result = Awaited<ReturnType<typeof dashboard>>;
 export type Daily = Extract<Result, { bookings: unknown }>;
 export type Visit = Daily["bookings"][number];
