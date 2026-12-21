@@ -37,6 +37,18 @@ import assert from "node:assert/strict";
 import { healthUrl, verify } from "../scripts/check-release.mjs";
 import revision from "../scripts/revision.cjs";
 
+test("Next entry point delegates all application settings to the hashed module", () => {
+  assert.equal(
+    readFileSync("next.config.ts", "utf8").replaceAll("\r\n", "\n").trim(),
+    `import type { NextConfig } from "next";
+import settings from "./scripts/next-settings.ts";
+
+const config: NextConfig = { ...settings };
+export default config;`,
+  );
+  assert.ok(revision.inputs.includes("scripts/next-settings.ts"));
+});
+
 test("release ID ignores checkout line endings but detects source and binary changes", (t) => {
   const root = mkdtempSync(join(tmpdir(), "indoor-release-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));

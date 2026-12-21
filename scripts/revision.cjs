@@ -8,7 +8,8 @@ const inputs = Object.freeze([
   "public",
   "prisma",
   "auth.ts",
-  "next.config.ts",
+  // Hostinger rewrites the entry point. CI enforces its forwarding-only shape.
+  "scripts/next-settings.ts",
   "postcss.config.mjs",
   "tsconfig.json",
   "package.json",
