@@ -242,6 +242,26 @@ body:has(.console) header button {
 .console .report-grid article {
   margin: 0;
 }
+.payment-chart,
+.payment-bar {
+  display: grid;
+  gap: 10px;
+}
+.payment-bar {
+  grid-template-columns: 1fr auto;
+  gap: 3px 10px;
+  font-size: 14px;
+  margin-block: 5px;
+}
+.payment-bar progress {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 10px;
+  accent-color: var(--lime);
+}
+.payment-bar .refunds {
+  accent-color: var(--warning);
+}
 .report-grid h3 {
   font-size: 20px;
 }

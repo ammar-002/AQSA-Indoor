@@ -950,6 +950,40 @@ function BookingRow({
     </article>
   );
 }
+function PaymentChart({ rows }: { rows: Report["breakdown"] }) {
+  const { t } = useText();
+  if (!rows.length) return null;
+  const max = Math.max(1, ...rows.flatMap((r) => [r.gross, r.refunds]));
+  return (
+    <article className="payment-chart">
+      <h2>{t("Payments by method", "ادائیگی کے طریقے")}</h2>
+      {rows.map((row) => (
+        <div key={row.method}>
+          <strong>{row.method}</strong>
+          {(["gross", "refunds"] as const).map(
+            (key) =>
+              row[key] > 0 && (
+                <div key={key} className="payment-bar">
+                  <span>
+                    {key === "gross"
+                      ? t("Received", "وصولی")
+                      : t("Refunds / reversals", "واپسی / منسوخی")}
+                  </span>
+                  <bdi>{cash(row[key])}</bdi>
+                  <progress
+                    aria-hidden="true"
+                    className={key}
+                    max={max}
+                    value={row[key]}
+                  />
+                </div>
+              ),
+          )}
+        </div>
+      ))}
+    </article>
+  );
+}
 function Reports({ data, run }: { data: Report; run: Run }) {
   const { t } = useText();
   const totals = [
@@ -975,6 +1009,7 @@ function Reports({ data, run }: { data: Report; run: Run }) {
           </article>
         ))}
       </div>
+      <PaymentChart rows={data.breakdown} />
       <div className="queue-heading">
         <h2>
           {t("Payments", "ادائیگیاں")} · {data.receipts.length}

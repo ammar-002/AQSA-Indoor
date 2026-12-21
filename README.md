@@ -2,6 +2,12 @@
 
 Mobile-first Next.js application for one shared indoor ground. Customers use a private link. Staff manage bookings at `/admin`. English and Urdu share the same schedule. Operations use Asia/Karachi dates and UTC instants. Amounts are integer paisa.
 
+## Admin security and payments
+
+Open /admin → Password, enter the current password and repeat the new one. Use a unique password of at least 12 characters and at most 72 UTF-8 bytes. Saving invalidates all sessions for that account. Sign in again and update your password manager. Six change attempts per account are allowed in each ten-minute window. The audit event records session revocation without credentials.
+
+For this single venue, booking and payment writes share a MySQL row lock. Approval, correction and rejection require the exact pending proof ID. Refresh and inspect the latest receipt if another reviewer acted first. Owner reports compare money received by method against refunds and negative corrections using the selected payment period and method.
+
 ## Visitor booking
 
 The homepage shows upcoming times and a guide. A visitor can pick consecutive slots, review the total and advance, then enter contact details. **Edit time** keeps the contact fields while the page stays open. **Reserve and pay** creates a temporary hold. The customer transfers the advance manually and uploads proof. Staff verify it before a booking is confirmed.

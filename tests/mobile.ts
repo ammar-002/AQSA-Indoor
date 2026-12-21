@@ -507,6 +507,7 @@ async function main() {
       "Net collected",
     );
     await expect(page.locator(".receipt-row").first()).toBeVisible();
+    await expect(page.locator(".payment-chart .gross").first()).toBeVisible();
     await width();
     await button("Settings").click();
     await expect(button("Opening hours")).toBeVisible();

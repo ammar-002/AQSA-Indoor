@@ -1,6 +1,7 @@
 import { db, check, settings, calendar } from "./db";
 import { staff, type Principal } from "./admin";
 import { dayInput, method } from "./input";
+import { paymentSummary } from "./payments";
 import { dateOf, midnight, day, shift } from "./calendar";
 import { live, paid } from "./reserve";
 import { z } from "zod";
@@ -89,8 +90,7 @@ export async function dashboard(user: Principal, params: URLSearchParams) {
         },
       }),
     ]);
-    const gross = receipts.reduce((n, r) => n + Math.max(0, r.amount), 0),
-      refunds = receipts.reduce((n, r) => n - Math.min(0, r.amount), 0);
+    const { gross, refunds, breakdown } = paymentSummary(receipts);
     const totals = visits.reduce(
       (a, b) => {
         const value = b.status === "cancelled" ? 0 : b.total;
@@ -108,7 +108,7 @@ export async function dashboard(user: Principal, params: URLSearchParams) {
         credit: 0,
       },
     );
-    return { ...base, totals, receipts };
+    return { ...base, totals, receipts, breakdown };
   }
   const all = view === "bookings" && (search || params.get("all") === "yes");
   const focus = z
