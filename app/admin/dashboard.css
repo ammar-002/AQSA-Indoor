@@ -15,8 +15,8 @@ body:has(.console) header {
   display: grid;
   justify-content: stretch;
   gap: 6px;
-  border: 1px solid #303a34;
-  background: #171e1a;
+  border: 1px solid var(--line);
+  background: var(--surface);
   padding: 12px;
   border-radius: 18px;
 }
@@ -28,7 +28,7 @@ body:has(.console) header {
 }
 .console nav button[aria-pressed="false"] {
   background: transparent;
-  color: #bcc9c0;
+  color: var(--muted);
 }
 .console nav button:hover {
   box-shadow: inset 0 0 0 1px var(--lime);
@@ -65,33 +65,33 @@ body:has(.console) header {
 }
 .metrics button {
   padding: 18px;
-  background: #19211d;
-  border: 1px solid #344039;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 16px;
   display: grid;
   grid-template-columns: 1fr auto;
   text-align: start;
   gap: 10px 4px;
-  --tone: #b1fa52;
-  color: #fff;
+  --tone: var(--lime);
+  color: var(--ink);
 }
 .metrics [data-key="review"] {
-  --tone: #ffbe69;
+  --tone: var(--warning);
 }
 .metrics [data-key="due"] {
-  --tone: #83c8fc;
+  --tone: light-dark(#1263a8, #83c8fc);
 }
 .metrics [data-key="calendar"] {
-  --tone: #c3adff;
+  --tone: light-dark(#6943af, #c3adff);
 }
 .metrics button:is([aria-pressed="true"], :hover) {
   border-color: var(--tone);
-  background: #242e28;
+  background: var(--hint);
 }
 .metrics span {
   font-weight: 500;
   font-size: 14px;
-  color: #d0dad3;
+  color: var(--muted);
 }
 .metrics strong {
   font-size: 34px;
@@ -107,7 +107,7 @@ body:has(.console) header {
   justify-content: space-between;
   padding: 16px 18px;
   border-inline-start: 3px solid var(--lime);
-  background: #1c2a20;
+  background: var(--hint);
   border-radius: 10px;
   margin: 16px 0;
 }

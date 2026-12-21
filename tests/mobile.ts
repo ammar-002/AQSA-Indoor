@@ -58,10 +58,12 @@ async function main() {
     });
     owner.setDefaultTimeout(12000);
     await owner.goto("/admin");
+    await owner.getByRole("button", { name: "Use light mode" }).click();
     await owner.locator("input[name=login]").fill("mobiletest");
     await owner.locator("input[name=password]").fill(pass);
     await owner.getByRole("button", { name: "Sign in" }).click();
     await owner.getByRole("button", { name: "Settings" }).click();
+    await expect(owner.locator("html")).toHaveAttribute("data-theme", "light");
     await owner.getByText("+ Schedule rule").click();
     await owner.getByText("+ Payment account").click();
     for (const [name, value] of Object.entries({
@@ -101,12 +103,28 @@ async function main() {
       400,
     );
     await page.goto("/");
+    const root = page.locator("html");
+    await expect(root).toHaveAttribute("data-theme", "dark");
+    await button("Use light mode").click();
+    await page.reload();
+    await expect(root).toHaveAttribute("data-theme", "light");
+    const hero = page.locator(".hero img");
+    await expect(hero).toHaveAttribute("src", "/cricket.webp");
+    await expect
+      .poll(() => hero.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.locator(".hero h1")).toBeInViewport();
+    await page.setViewportSize({ width: 360, height: 780 });
     assert.ok(!(await page.content()).includes("PRIVATE_PAYOUT_ACCOUNT"));
     await width();
     await button("اردو").click();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(root).toHaveAttribute("data-theme", "light");
     await width();
     await button("English").click();
+    await button("Use dark mode").click();
+    await expect(root).toHaveAttribute("data-theme", "dark");
     await page
       .getByRole("link", { name: /Check available slots/ })
       .first()

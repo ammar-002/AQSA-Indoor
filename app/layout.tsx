@@ -10,11 +10,17 @@ export default async function Layout({
 }: {
   children: React.ReactNode;
 }) {
-  const lang = (await cookies()).get("language")?.value === "ur" ? "ur" : "en";
+  const preferences = await cookies();
+  const lang = preferences.get("language")?.value === "ur" ? "ur" : "en";
+  const theme = preferences.get("theme")?.value === "light" ? "light" : "dark";
   return (
-    <html lang={lang} dir={lang === "ur" ? "rtl" : "ltr"}>
+    <html lang={lang} dir={lang === "ur" ? "rtl" : "ltr"} data-theme={theme}>
       <body>
-        <Shell initial={lang} demo={process.env.INDOOR_DEMO === "1"}>
+        <Shell
+          initial={lang}
+          theme={theme}
+          demo={process.env.INDOOR_DEMO === "1"}
+        >
           {children}
         </Shell>
       </body>

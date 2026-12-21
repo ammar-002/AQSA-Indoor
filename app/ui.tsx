@@ -36,12 +36,63 @@ export function Button({
   const Component = asChild ? RadixSlot : "button";
   return <Component className={button({ primary, className })} {...props} />;
 }
+function remember(key: "language" | "theme", value: string) {
+  document.cookie =
+    key +
+    "=" +
+    encodeURIComponent(value) +
+    "; Max-Age=31536000; Path=/; SameSite=Lax" +
+    (location.protocol === "https:" ? "; Secure" : "");
+}
+function ThemeSwitch({ initial }: { initial: "dark" | "light" }) {
+  const { t } = useText();
+  const [theme, setTheme] = useState(initial);
+  const light = theme === "light";
+  const label = light
+    ? t("Use dark mode", "ڈارک موڈ")
+    : t("Use light mode", "لائٹ موڈ");
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={() => {
+        const next = light ? "dark" : "light";
+        document.documentElement.dataset.theme = next;
+        remember("theme", next);
+        setTheme(next);
+      }}
+    >
+      <svg
+        aria-hidden="true"
+        width="21"
+        height="21"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      >
+        {light ? (
+          <path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z" />
+        ) : (
+          <>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+          </>
+        )}
+      </svg>
+    </button>
+  );
+}
 export function Shell({
+  theme,
   children,
   initial,
   demo,
 }: {
   demo: boolean;
+  theme: "dark" | "light";
   children: ReactNode;
   initial: string;
 }) {
@@ -70,11 +121,11 @@ export function Shell({
           </svg>
           Aqsa Indoor Games
         </a>
+        <ThemeSwitch initial={theme} />
         <button
           onClick={() => {
             const l = ur ? "en" : "ur";
-            document.cookie =
-              "language=" + l + "; Max-Age=31536000; Path=/; SameSite=Lax";
+            remember("language", l);
             document.documentElement.lang = l;
             document.documentElement.dir = ur ? "ltr" : "rtl";
             set(!ur);

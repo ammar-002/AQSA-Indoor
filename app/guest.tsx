@@ -63,9 +63,18 @@ export function Home({ p, date, initial }: Props) {
   return (
     <>
       <section className="hero">
-        {p?.gallery[0] && <img alt="" src={p.gallery[0]} />}
+        <img
+          alt=""
+          fetchPriority="high"
+          src={p?.gallery[0] || "/cricket.webp"}
+          onError={(event) => {
+            const image = event.currentTarget;
+            if (image.getAttribute("src") !== "/cricket.webp")
+              image.src = "/cricket.webp";
+          }}
+        />
         <span className="accent font-bold uppercase tracking-widest">
-          {t("Indoor ground", "انڈور گراؤنڈ")}
+          {t("Indoor cricket", "انڈور کرکٹ")}
         </span>
         <h1>{t("Aqsa Indoor Games", "اقصیٰ انڈور گیمز")}</h1>
         {link}

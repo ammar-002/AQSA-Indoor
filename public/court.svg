@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 520" width="680" height="520">
-<defs><linearGradient id="t"><stop stop-color="#234931"/><stop offset="1" stop-color="#548138"/></linearGradient><pattern id="grass" width="140" height="40" patternUnits="userSpaceOnUse"><path fill="#091f12" opacity=".13" d="M0 0h70v40H0z"/></pattern></defs>
-<g transform="translate(430 220) rotate(-33) skewX(9)" stroke="#c2f096" stroke-width="3" fill="none">
-<rect x="-380" y="-230" width="760" height="460" fill="url(#t)"/><rect x="-380" y="-230" width="760" height="460" fill="url(#grass)"/>
-<path d="M0 -230V230M380 -120h-125v240h125m0-174h-50v108h50M255 -48a58 58 0 0 0 0 96"/>
-<circle r="82"/><circle r="5" fill="#b1fa52"/><circle cx="285" r="3" fill="#b1fa52"/>
-</g></svg>
