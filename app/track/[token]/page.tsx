@@ -1,4 +1,4 @@
-import { Tracking } from "../../guest";
+import { Tracking } from "../status";
 export default async function Page({
   params,
 }: {

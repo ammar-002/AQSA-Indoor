@@ -2,6 +2,14 @@
 
 Mobile-first Next.js application for one shared indoor ground. Customers use a private link. Staff manage bookings at `/admin`. English and Urdu share the same schedule. Operations use Asia/Karachi dates and UTC instants. Amounts are integer paisa.
 
+## Visitor booking
+
+The homepage shows upcoming times and a guide. A visitor can pick consecutive slots, review the total and advance, then enter contact details. **Edit time** keeps the contact fields while the page stays open. **Reserve and pay** creates a temporary hold. The customer transfers the advance manually and uploads proof. Staff verify it before a booking is confirmed.
+
+Save the private link on the payment screen to return to the booking. Anyone with that link can view it. Avoid sharing it in logs or messages. The status page updates automatically and includes recovery instructions if a receipt needs correction or the hold expires.
+
+The homepage is in `app/guest.tsx`, selection and checkout in `app/book/booking.tsx`, and payment and status in `app/track/status.tsx`. Shared visitor components and styles live in `app/visitor.tsx` and `app/visitor.css`.
+
 ## Appearance and venue setup
 
 On **Today**, choose a payment or booking count to filter the list. Select a booking row to see its reference, payment proof and available actions. Select the row again to collapse it. Overdue reviews, imminent arrivals and settlement warnings stay visible when rows are closed. Navigation is on the left on desktop and at the bottom on mobile.

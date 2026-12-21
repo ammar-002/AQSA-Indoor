@@ -189,6 +189,14 @@ async function main() {
     await expect(status).toContainText("Saved");
     await section("Today").click();
     await expect(owner.getByText("Online booking is closed")).toBeVisible();
+    await page.goto("/book");
+    await expect(
+      page.getByText("Online booking is not open yet."),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /Ask on WhatsApp/ }),
+    ).toBeVisible();
+    await expect(page.locator("input[name=phone]")).toHaveCount(0);
     await expect(owner.locator(".slot-editor")).toHaveCount(0);
     await section("Set opening hours").click();
     await expect(section("Opening hours")).toHaveAttribute(
@@ -233,6 +241,9 @@ async function main() {
     await page.goto("/");
     const root = page.locator("html");
     await expect(root).toHaveAttribute("data-theme", "dark");
+    await expect(
+      page.getByRole("heading", { name: "How to book" }),
+    ).toBeVisible();
     await button("Use light mode").click();
     await page.reload();
     await expect(root).toHaveAttribute("data-theme", "light");
@@ -266,16 +277,47 @@ async function main() {
       .first()
       .click();
     const tomorrow = shift(dateOf(Date.now()), 1);
+    const activeStep = page.locator(".progress [aria-current=step]");
+    await expect(activeStep).toContainText("Time");
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("date=" + tomorrow)),
       page.locator("input[type=date]").fill(tomorrow),
     ]);
     await page.locator("button.slot:enabled").first().click();
+    await expect(button("Continue")).toBeInViewport();
+    await expect(page.locator(".selection-bar")).toContainText("Rs 450");
+    await page.locator("button.slot:enabled").nth(1).click();
+    await expect(page.locator(".selection-bar")).toContainText("Rs 3,000");
+    await button("Clear").click();
+    await expect(button("Continue")).toHaveCount(0);
+    await page.locator("button.slot:enabled").first().click();
+    await button("Continue").click();
+    await expect(activeStep).toContainText("Details");
     await page.locator("input[name=name]").fill("Mobile guest");
+    await page.locator("input[name=phone]").fill("123");
+    await button("Reserve and pay").click();
+    await expect(page.locator("input[name=phone]")).toBeFocused();
     await page.locator("input[name=phone]").fill("03001234567");
+    await button("Edit time").click();
+    await expect(activeStep).toContainText("Time");
+    await button("Continue").click();
+    await expect(page.locator("input[name=name]")).toHaveValue("Mobile guest");
+    await page.goBack();
+    await expect(activeStep).toContainText("Time");
+    await button("Continue").click();
+    await expect(page.locator("input[name=phone]")).toHaveValue("03001234567");
+    await button("اردو").click();
+    await expect(activeStep).toContainText("تفصیل");
+    await width();
+    await button("English").click();
     await width();
     await button("Reserve and pay").click();
     await page.waitForURL("**/track/*");
+    const trackingUrl = page.url();
+    await expect(activeStep).toContainText("Payment");
+    await expect(button("Copy private link")).toBeVisible();
+    await expect(page.getByRole("timer")).toBeVisible();
+    await width();
     await expect(
       page.getByText("Test", { exact: false }).first(),
     ).toBeVisible();
@@ -290,6 +332,8 @@ async function main() {
     await file.setInputFiles("public/aqsa-192.png");
     await button("Submit proof").click();
     await expect(page.getByText("Payment under review")).toBeVisible();
+    await expect(activeStep).toContainText("Status");
+    await expect(button("Submit proof")).toHaveCount(0);
     const proof = await db.proof.findFirstOrThrow();
     assert.equal(
       (await context.request.get("/api/admin/proof/" + proof.id)).status(),
@@ -330,6 +374,14 @@ async function main() {
     await guestRow.click();
     await button("Verify receipt & confirm").click();
     await expect(page.getByText("Saved")).toBeVisible();
+    const receipt = await context.newPage();
+    await receipt.goto(trackingUrl);
+    await expect(
+      receipt.getByRole("heading", { name: "Confirmed", exact: true }),
+    ).toBeVisible();
+    await expect(receipt.getByText("Due on arrival")).toBeVisible();
+    await expect(receipt.locator("input[type=file]")).toHaveCount(0);
+    await receipt.close();
     await button("Calendar").click();
     await expect(page.getByText("Weekly group")).toBeVisible();
     await Promise.all([

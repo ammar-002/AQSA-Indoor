@@ -1,0 +1,455 @@
+.landing,
+.journey {
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.forward {
+  display: inline-block;
+}
+[dir="rtl"] .forward {
+  transform: scaleX(-1);
+}
+.hero .sport-tag {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 750;
+  color: var(--lime);
+  font-size: 14px;
+}
+.sport-tag:before {
+  content: "";
+  height: 3px;
+  width: 30px;
+  background: currentColor;
+}
+.hero p {
+  max-width: 54%;
+  color: #f2f8ee;
+  margin: 0 0 9px;
+  font-size: 17px;
+}
+.hero .cta {
+  background: var(--lime);
+  color: var(--active);
+  border: none;
+  min-height: 50px;
+  padding-inline: 22px;
+}
+.landing h2 {
+  font-size: clamp(21px, 3vw, 28px);
+  margin: 0;
+}
+.landing .row,
+.journey .row {
+  gap: 10px;
+}
+.upcoming,
+.guide {
+  margin-block: 32px;
+}
+.upcoming .row {
+  margin-bottom: 12px;
+}
+.guide ol,
+.time-links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.time-links a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 16px;
+  border-radius: 16px;
+}
+.time-links a:hover {
+  border-color: var(--lime);
+}
+.time-links a strong {
+  font-size: 19px;
+}
+.time-links a span:first-of-type {
+  grid-column: 1;
+  color: var(--muted);
+  font-size: 14px;
+}
+.time-links .forward {
+  grid-column: 2;
+  grid-row: 1/3;
+  color: var(--lime);
+  font-size: 22px;
+}
+.guide li {
+  border-top: 1px solid var(--line);
+  padding: 14px 4px;
+}
+.guide li > span {
+  display: inline-block;
+  font-weight: 800;
+  color: var(--lime);
+  letter-spacing: 0.08em;
+}
+.guide li p,
+.venue-info p {
+  font-size: 15px;
+  margin: 4px 0;
+}
+.guide li h3 {
+  font-size: 18px;
+  margin: 8px 0;
+}
+.venue-info,
+.closed-note {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.venue-info > div:first-child {
+  flex: 1 1 240px;
+}
+.closed-note p {
+  margin: 3px 0;
+}
+.landing footer {
+  margin-top: 20px;
+  padding-block: 14px;
+}
+.landing footer > a:first-child {
+  font-size: 14px;
+  color: var(--muted);
+}
+.journey {
+  max-width: 960px;
+  margin-inline: auto;
+}
+.journey h1 {
+  font-size: clamp(26px, 4vw, 40px);
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.journey h1:focus {
+  outline: none;
+}
+.journey h2 {
+  font-size: 22px;
+  margin: 0;
+}
+.journey h3 {
+  font-size: 18px;
+  margin: 16px 0 6px;
+}
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.progress li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.progress li:not(:last-child) {
+  flex: 1;
+}
+.progress li:not(:last-child):after {
+  content: "";
+  flex: auto;
+  height: 1px;
+  background: var(--line);
+}
+.progress li span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--edge);
+}
+.progress [aria-current],
+.progress [data-done="true"] {
+  color: var(--lime);
+}
+.progress [aria-current] span {
+  border-color: var(--lime);
+  background: var(--lime);
+  color: var(--active);
+}
+.progress [data-done="true"] span {
+  border-color: var(--lime);
+}
+.step-heading {
+  margin-block: 0 18px;
+}
+.step-heading a {
+  font-weight: 600;
+  color: var(--lime);
+}
+.day-picker {
+  align-items: end;
+}
+.day-picker label {
+  margin: 0;
+  max-width: 100%;
+}
+.date-strip {
+  margin-block: 6px;
+}
+.date-strip button {
+  padding-inline: 14px;
+  font-size: 15px;
+}
+.day-title {
+  margin-top: 20px;
+}
+.visitor-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.visitor-slots .slot {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px;
+  margin: 0;
+  align-content: center;
+}
+.visitor-slots .slot span:first-child {
+  grid-column: 1/-1;
+  font-size: 16px;
+}
+.visitor-slots .slot span:last-child {
+  font-size: 14px;
+}
+.visitor-slots .slot[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--active);
+}
+.visitor-slots .slot:disabled {
+  opacity: 0.7;
+}
+.no-times {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.selection-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  box-shadow: 0 -12px 20px -18px #0006;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
+.selection-bar > div {
+  margin-inline-end: auto;
+}
+.selection-bar small,
+.checkout small,
+.play-time > * {
+  display: block;
+}
+.checkout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.checkout article,
+.checkout .panel {
+  margin: 0 0 12px;
+}
+.checkout p {
+  font-size: 15px;
+}
+.checkout form > .primary {
+  width: 100%;
+  margin-block: 14px 8px;
+  min-height: 50px;
+}
+.checkout label:first-child {
+  margin-top: 0;
+}
+.play-time {
+  margin-block: 12px;
+}
+.play-time bdi {
+  font-size: 19px;
+}
+.checkout dl {
+  border-block: 1px solid var(--line);
+  padding-block: 8px;
+}
+.checkout dl > div,
+.account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 6px 0;
+  flex-wrap: wrap;
+}
+.checkout dd {
+  font-weight: 700;
+}
+.account-row {
+  padding: 12px;
+  background: var(--page);
+  border-radius: 12px;
+}
+.account-row > div {
+  flex: 1;
+  min-width: 110px;
+}
+.timer {
+  background: var(--hint);
+  color: var(--lime);
+  font-weight: bold;
+  padding: 5px 10px;
+  border-radius: 10px;
+}
+.transfer input[type="file"] {
+  padding: 9px;
+}
+.transfer input::file-selector-button {
+  cursor: pointer;
+  border-radius: 6px;
+  background: var(--hint);
+  color: var(--lime);
+  padding: 6px 8px;
+  margin-inline-end: 8px;
+}
+.private-link h3 {
+  margin-top: 0;
+}
+@media (max-width: 800px) {
+  .guide ol,
+  .time-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .checkout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+@media (max-width: 650px) {
+  .hero p {
+    max-width: 100%;
+    font-size: 15px;
+  }
+  .hero .sport-tag {
+    font-size: 12px;
+  }
+  .time-links a {
+    padding: 11px;
+  }
+  .time-links a strong {
+    font-size: 16px;
+  }
+  .guide ol {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .guide li {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 9px 0;
+  }
+  .guide li h3 {
+    margin: 0;
+  }
+  .upcoming,
+  .guide {
+    margin-block: 22px;
+  }
+  .progress {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-bottom: 20px;
+  }
+  .progress li {
+    font-size: 12px;
+    flex-direction: column;
+    gap: 5px;
+    position: relative;
+  }
+  .progress li:not(:last-child):after {
+    position: absolute;
+    top: 15px;
+    width: calc(100% - 36px);
+    inset-inline-start: calc(50% + 20px);
+  }
+  .progress li:lang(ur) {
+    font-size: 15px;
+  }
+  .journey h1 {
+    font-size: 24px;
+  }
+  .journey h2 {
+    font-size: 19px;
+  }
+  .journey .day-picker {
+    gap: 6px;
+  }
+  .day-picker button {
+    font-size: 14px;
+    padding-inline: 10px;
+  }
+  .visitor-slots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .visitor-slots .slot {
+    padding: 10px;
+    gap: 4px;
+    grid-template-columns: 1fr;
+    font-size: 14px;
+  }
+  .visitor-slots .slot span:first-child {
+    font-size: 14px;
+  }
+  .visitor-slots .slot b {
+    font-size: 12px;
+  }
+  .selection-bar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+  .selection-bar .primary {
+    grid-column: 1/-1;
+  }
+  .selection-bar strong {
+    font-size: 15px;
+  }
+  .selection-bar small {
+    font-size: 13px;
+  }
+  .selection-bar button {
+    padding-inline: 12px;
+  }
+  .landing footer.stickybar {
+    justify-content: center;
+  }
+  .landing footer.stickybar > a:first-child {
+    display: none;
+  }
+  .landing footer.stickybar .cta {
+    width: 100%;
+  }
+}

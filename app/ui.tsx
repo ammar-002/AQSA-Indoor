@@ -10,7 +10,7 @@ import {
 } from "react";
 import { Slot as RadixSlot } from "@radix-ui/react-slot";
 import { cva } from "class-variance-authority";
-import { dateOf, type Slot } from "@/lib/calendar";
+import { dateOf, day, type Slot } from "@/lib/calendar";
 const Context = createContext({ ur: false, online: true });
 export function useText() {
   const { ur, online } = useContext(Context);
@@ -343,7 +343,13 @@ export function GuestFields() {
     <>
       <label>
         {t("Name", "نام")}
-        <input name="name" autoComplete="name" required maxLength={180} />
+        <input
+          name="name"
+          autoComplete="name"
+          required
+          maxLength={180}
+          pattern=".*\S.*"
+        />
       </label>
       <label>
         {t("WhatsApp number", "واٹس ایپ نمبر")}
@@ -354,7 +360,12 @@ export function GuestFields() {
           type="tel"
           autoComplete="tel"
           required
-          pattern="(0|\+92)3[0-9 ]{9,15}"
+          maxLength={25}
+          pattern="(0|\+92)[ ]*3([ ]*[0-9]){9}[ ]*"
+          title={t(
+            "Use a number like 03001234567 or +923001234567",
+            "مثال 03001234567 یا +923001234567",
+          )}
         />
       </label>
     </>
@@ -372,6 +383,9 @@ export function Slots({
   inspect?: (s: Slot) => void;
 }) {
   const { t } = useText();
+  const first = chosen[0],
+    last = chosen.at(-1);
+  const lastEnd = slots.find((s) => s.start === last)?.end;
   return (
     <>
       {chosen.length > 0 && (
@@ -383,14 +397,17 @@ export function Slots({
         </p>
       )}
       {slots.map((s) => {
-        const on = chosen.includes(s.start),
-          first = chosen[0],
-          last = chosen.at(-1);
-        const valid = on
+        const on = chosen.includes(s.start);
+        const adjacent = on
           ? s.start === first || s.start === last
-          : !chosen.length ||
-            s.end === first ||
-            slots.find((r) => r.start === last)?.end === s.start;
+          : !chosen.length || s.end === first || lastEnd === s.start;
+        const valid =
+          adjacent &&
+          (on ||
+            !chosen.length ||
+            (chosen.length < 96 &&
+              lastEnd !== undefined &&
+              Math.max(lastEnd, s.end) - Math.min(first, s.start) <= day));
         return (
           <button
             key={s.start}
