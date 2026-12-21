@@ -56,7 +56,13 @@ export async function dashboard(user: Principal, params: URLSearchParams) {
       ...base,
       settings: p ?? null,
       staff: await db.staff.findMany({
-        select: { id: true, login: true, active: true, owner: true },
+        select: {
+          id: true,
+          login: true,
+          active: true,
+          owner: true,
+          version: true,
+        },
       }),
     };
   }

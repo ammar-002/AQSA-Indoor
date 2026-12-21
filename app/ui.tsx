@@ -212,6 +212,10 @@ const words: Record<string, [string, string]> = {
     "کم از کم ۱۲ حروف اور زیادہ سے زیادہ ۷۲ بائٹس استعمال کریں۔",
   ],
   mismatch: ["New passwords do not match.", "نئے پاس ورڈ ایک جیسے نہیں ہیں۔"],
+  staleStaff: [
+    "Staff access has changed. Refresh and check the account again.",
+    "عملے کی رسائی بدل گئی ہے۔ صفحہ تازہ کر کے اکاؤنٹ دوبارہ دیکھیں۔",
+  ],
   staleProof: [
     "This proof has changed. Refresh and review the latest receipt.",
     "رسید بدل گئی ہے۔ صفحہ تازہ کر کے نئی رسید دیکھیں۔",

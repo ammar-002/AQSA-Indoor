@@ -425,8 +425,25 @@ test("MySQL reservation lifecycle", async (t) => {
     (await db.booking.findUniqueOrThrow({ where: { id: current.id } })).total,
     p.base,
   );
-  await act("toggle", { id: manager.id }, owner);
+  const disable = { id: manager.id, version: manager.version, active: false };
+  await assert.rejects(act("toggle", disable), /denied/);
+  await assert.rejects(act("toggle", { ...disable, id: owner.id }, owner));
+  const toggles = await Promise.allSettled([
+    act("toggle", disable, owner),
+    act("toggle", disable, owner),
+  ]);
+  assert.equal(toggles.filter((r) => r.status === "fulfilled").length, 1);
+  await assert.rejects(
+    staff(db, { ...admin, version: manager.version + 1 }),
+    /login/,
+  );
   await assert.rejects(act("replace"));
-  await act("toggle", { id: manager.id }, owner);
+  await act(
+    "toggle",
+    { id: manager.id, version: manager.version + 1, active: true },
+    owner,
+  );
+  await assert.rejects(act("toggle", disable, owner), /staleStaff/);
+  await staff(db, { ...admin, version: manager.version + 2 });
   await assert.rejects(act("replace"));
 });

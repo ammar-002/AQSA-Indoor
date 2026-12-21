@@ -868,10 +868,13 @@ export function Configuration({
             {s.id !== data.actor.id && (
               <button
                 onClick={() =>
-                  run("toggle", { id: s.id }, () =>
-                    staffSaved(
-                      t("Staff access updated", "عملے کی رسائی تبدیل ہو گئی"),
-                    ),
+                  run(
+                    "toggle",
+                    { id: s.id, version: s.version, active: !s.active },
+                    () =>
+                      staffSaved(
+                        t("Staff access updated", "عملے کی رسائی تبدیل ہو گئی"),
+                      ),
                   )
                 }
               >

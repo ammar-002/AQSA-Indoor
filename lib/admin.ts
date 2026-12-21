@@ -152,6 +152,7 @@ export async function execute(user: Principal, data: unknown) {
             fields: Object.keys(
               c.action === "settings" ? c.settings : c,
             ).filter((k) => !["password", "key", "action", "id"].includes(k)),
+            ...(c.action === "toggle" ? { active: c.active } : {}),
             ...("reason" in c && c.reason ? { reason: c.reason } : {}),
             ...("amount" in c ? { amount: c.amount, method: c.method } : {}),
             ...("starts" in c ? { starts: c.starts, total: c.expected } : {}),
@@ -174,11 +175,11 @@ export async function execute(user: Principal, data: unknown) {
     }
     if (c.action === "toggle") {
       check(c.id !== actor.id);
-      const row = await tx.staff.findUniqueOrThrow({ where: { id: c.id } });
-      await tx.staff.update({
-        where: { id: c.id },
-        data: { active: !row.active, version: { increment: 1 } },
+      const result = await tx.staff.updateMany({
+        where: { id: c.id, version: c.version, active: !c.active },
+        data: { active: c.active, version: { increment: 1 } },
       });
+      check(result.count === 1, "staleStaff");
       return save(c.id);
     }
     if (c.action === "settings" || c.action === "preview") {

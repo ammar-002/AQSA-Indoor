@@ -97,7 +97,12 @@ export const command = z.discriminatedUnion("action", [
     password,
     owner: z.boolean(),
   }),
-  z.object({ ...target, action: z.literal("toggle") }),
+  z.object({
+    ...target,
+    action: z.literal("toggle"),
+    version: integer.min(1).max(2147483647),
+    active: z.boolean(),
+  }),
   z.object({
     ...common,
     ...guest,
