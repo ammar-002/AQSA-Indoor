@@ -191,10 +191,22 @@ export function Configuration({
   const { t } = useText(),
     p = data.settings;
   const sections = [
-    ["hours", t("Pricing & schedule", "قیمت اور شیڈول")],
-    ["venue", t("Venue details", "گراؤنڈ کی تفصیل")],
-    ["payments", t("Payments", "ادائیگیاں")],
-    ["staff", t("Manage staff", "عملے کی ترتیب")],
+    [
+      "hours",
+      t("Pricing & schedule", "قیمت اور شیڈول"),
+      t("Hours & rates", "اوقات اور نرخ"),
+    ],
+    [
+      "venue",
+      t("Venue details", "گراؤنڈ کی تفصیل"),
+      t("Venue & policy", "مقام اور شرائط"),
+    ],
+    [
+      "payments",
+      t("Payments", "ادائیگیاں"),
+      t("Payment accounts", "ادائیگی کے اکاؤنٹس"),
+    ],
+    ["staff", t("Manage staff", "عملے کی ترتیب"), t("Staff", "عملہ")],
   ] as const;
   const [active, select] = useState("hours"),
     [preview, set] = useState<Reply>(),
@@ -281,7 +293,7 @@ export function Configuration({
       </div>
       <div className="edit-status" role="status" aria-live="polite">
         <div className="row">
-          <strong>{sections.find(([id]) => id === active)?.[1]}</strong>
+          <h2>{sections.find(([id]) => id === active)?.[2]}</h2>
           <b
             className={
               failed ||
@@ -428,7 +440,6 @@ export function Configuration({
           id="hours"
           hidden={active !== "hours"}
         >
-          <h2>{t("Hours & rates", "اوقات اور نرخ")}</h2>
           <p>
             {t(
               "Special rates override the base price for selected days or hours.",
@@ -530,7 +541,6 @@ export function Configuration({
           id="venue"
           hidden={active !== "venue"}
         >
-          <h2>{t("Venue & policy", "مقام اور شرائط")}</h2>
           <p>
             {t(
               "Enter WhatsApp and your cancellation policy in both languages. Other details are optional. Fill both languages for each detail you add.",
@@ -587,7 +597,6 @@ export function Configuration({
           id="payments"
           hidden={active !== "payments"}
         >
-          <h2>{t("Payment accounts", "ادائیگی کے اکاؤنٹس")}</h2>
           <p>
             {t(
               "Customers need a payment account to book online. Removing all accounts closes online booking.",
@@ -722,7 +731,6 @@ export function Configuration({
         )}
       </form>
       <section id="staff" className="panel" hidden={!staff}>
-        <h2>{t("Staff", "عملہ")}</h2>
         {data.staff.map((s) => (
           <div key={s.id} className="row my-2">
             {s.login} {s.owner ? "★" : ""}

@@ -70,12 +70,29 @@ async function main() {
     await expect(status).toContainText("Setup incomplete");
     await owner.setViewportSize({ width: 1280, height: 800 });
     await expect(owner.locator(".rail-user")).toBeVisible();
+    const checkToolbar = async () => {
+      const fits = await owner.locator("header").evaluate((header) => {
+        const bar = header.getBoundingClientRect();
+        return Array.from(header.children).every((child) => {
+          const bounds = child.getBoundingClientRect();
+          return (
+            bounds.top >= bar.top &&
+            bounds.bottom <= bar.bottom &&
+            bounds.right <= bar.right
+          );
+        });
+      });
+      assert.ok(fits, "Admin controls must fit inside the header");
+    };
+    await checkToolbar();
     await expect(owner.locator('nav [aria-current="page"]')).toHaveText(
       "Settings",
     );
     await expect(owner.locator("[name=advance]")).toBeInViewport();
     await owner.setViewportSize({ width: 360, height: 780 });
     await expect(owner.locator(".rail-user")).toBeHidden();
+    await checkToolbar();
+    await expect(owner.locator("[name=advance]")).toBeInViewport();
     await expect(section("Pricing & schedule")).toHaveAttribute(
       "aria-pressed",
       "true",
