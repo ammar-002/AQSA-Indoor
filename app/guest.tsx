@@ -40,6 +40,16 @@ type Props = {
 export function Home({ p, date, initial }: Props) {
   const { t, lang } = useText();
   const { data } = useLive("availability?date=" + date, initial);
+  const [pastHero, setPastHero] = useState(false);
+  useEffect(() => {
+    const hero = document.querySelector(".hero");
+    if (!hero) return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setPastHero(entry.boundingClientRect.bottom <= 0),
+    );
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
   const next = data?.slots
     .filter((s) => s.state === "available" && dateOf(s.start) === date)
     .slice(0, 4);
@@ -116,8 +126,8 @@ export function Home({ p, date, initial }: Props) {
           </article>
         </>
       )}
-      <div className="stickybar row">
-        {link}
+      <div className={pastHero ? "stickybar row" : "row mt-6"}>
+        {pastHero && link}
         <a href="/admin">{t("Staff", "عملہ")}</a>
       </div>
     </>

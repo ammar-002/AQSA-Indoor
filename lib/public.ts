@@ -36,7 +36,7 @@ export async function schedule(date: string, next = false) {
   if (!p?.accounts.length || date < today || date >= shift(today, p.window))
     return { slots: [], next: null };
   const busy = await busyPeriods(db, date, 3);
-  const slots = generate(date, p, busy, now);
+  const slots = generate(date, p, busy, now).filter((s) => s.start > now);
   if (next && !slots.some((s) => s.state === "available")) {
     const limit = shift(today, p.window);
     for (
