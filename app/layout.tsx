@@ -15,8 +15,13 @@ export default async function Layout({
   const lang = preferences.get("language")?.value === "ur" ? "ur" : "en";
   const theme = preferences.get("theme")?.value === "light" ? "light" : "dark";
   return (
-    <html lang={lang} dir={lang === "ur" ? "rtl" : "ltr"} data-theme={theme}>
-      <body>
+    <html
+      lang={lang}
+      dir={lang === "ur" ? "rtl" : "ltr"}
+      data-theme={theme}
+      data-scroll-behavior="smooth"
+    >
+      <body id="top">
         <Shell
           initial={lang}
           theme={theme}

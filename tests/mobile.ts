@@ -299,6 +299,52 @@ async function main() {
     await button("Use light mode").click();
     await page.reload();
     await expect(root).toHaveAttribute("data-theme", "light");
+    const nav = page.locator(".home-nav");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(root).toHaveCSS("scroll-behavior", "smooth");
+    async function visitSection(id: string) {
+      const link = nav.locator(`a[href="#${id}"]`);
+      await link.click();
+      await expect(link).toHaveAttribute("aria-current", "location");
+      await expect
+        .poll(() =>
+          page.evaluate((id) => {
+            const header = document
+              .querySelector("header")!
+              .getBoundingClientRect();
+            const section = document
+              .getElementById(id)!
+              .getBoundingClientRect();
+            const gap = section.top - header.bottom;
+            const bottom =
+              window.scrollY + window.innerHeight >=
+              document.documentElement.scrollHeight - 2;
+            return (
+              location.hash === "#" + id &&
+              Math.abs(header.top) < 1 &&
+              gap >= -1 &&
+              section.top < window.innerHeight &&
+              (gap <= 18 || bottom)
+            );
+          }, id),
+        )
+        .toBe(true);
+    }
+    await visitSection("guide");
+    await visitSection("visit");
+    const footer = page.locator("#visit");
+    await expect(
+      footer.getByRole("link", { name: "Staff sign in" }),
+    ).toHaveAttribute("href", "/admin");
+    await expect(
+      footer.getByRole("link", { name: /^WhatsApp/ }),
+    ).toHaveAttribute("href", /^https:\/\/wa\.me\//);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(root).toHaveCSS("scroll-behavior", "auto");
+    await footer.getByRole("link", { name: "Back to top" }).click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(nav.locator("[aria-current]")).toHaveText("Home");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     const guide = page.locator("#guide ol");
     await expect(guide.locator("li")).toHaveCount(4);
     await expect(guide.locator("svg[aria-hidden=true]")).toHaveCount(4);
@@ -319,7 +365,7 @@ async function main() {
     await modal.getByRole("button", { name: "Close" }).click();
     const nextDate = shift(dateOf(Date.now()), 1);
     const dateSelector = page.getByLabel("Choose date", { exact: true });
-    await page.locator('.home-nav a[href="#slots"]').click();
+    await visitSection("slots");
     await expect(page.locator("#slots")).toBeInViewport();
     await button("Tomorrow").click();
     await expect(dateSelector).toHaveValue(nextDate);
@@ -343,6 +389,10 @@ async function main() {
     await bands.nth(1).click();
     await expect(times).toHaveCount(4);
     await expect(page.locator(".hero-actions a")).toHaveAttribute(
+      "href",
+      "/book?date=" + nextDate,
+    );
+    await expect(page.locator(".booking-dock a")).toHaveAttribute(
       "href",
       "/book?date=" + nextDate,
     );
@@ -395,6 +445,10 @@ async function main() {
       .toBeGreaterThan(0);
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator(".hero h1")).toBeInViewport();
+    await visitSection("guide");
+    await visitSection("visit");
+    await nav.getByText("Home", { exact: true }).click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     const checkHero = async () => {
       const photo = await hero.boundingBox(),
         copy = await page.locator(".hero-copy").boundingBox();

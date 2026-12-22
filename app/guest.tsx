@@ -1,7 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
-import { useText, wa } from "./ui";
-import { type VisitorProps, BookLink, Help } from "./visitor";
+import { useText } from "./ui";
+import { VenueFooter } from "./venue-footer";
+import { type VisitorProps, BookLink, Help, dayLabel } from "./visitor";
 import { BookingGuide } from "./booking-guide";
 import { HomeTimes } from "./home-times";
 import "./visitor.css";
@@ -92,36 +93,6 @@ export function Home({ p, date, initial }: VisitorProps) {
         )}
         <div className="home-info">
           <BookingGuide />
-          {p && (
-            <section className="venue-info" id="visit">
-              <div>
-                <h2>{t("Visit us", "رابطہ")}</h2>
-                {p.address && <address>{p.address[lang]}</address>}
-                {p.hours && <p>{p.hours[lang]}</p>}
-                {p.facilities && <p>{p.facilities[lang]}</p>}
-              </div>
-              <div className="row">
-                {p.map && (
-                  <a
-                    className="cta"
-                    href={p.map}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t("Directions", "راستہ")}
-                  </a>
-                )}
-                <a
-                  className="cta"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  href={wa(p.contact, "")}
-                >
-                  WhatsApp ↗
-                </a>
-              </div>
-            </section>
-          )}
         </div>
         {p && p.gallery.length > 1 && (
           <div className="strip gallery">
@@ -135,17 +106,14 @@ export function Home({ p, date, initial }: VisitorProps) {
             ))}
           </div>
         )}
+        {p?.enabled && (
+          <div className={pastHero ? "booking-dock stickybar" : "booking-dock"}>
+            <strong>{dayLabel(selected, lang)}</strong>
+            {action}
+          </div>
+        )}
       </div>
-      <footer
-        id={p ? undefined : "visit"}
-        className={pastHero && p?.enabled ? "stickybar row" : "row"}
-      >
-        <small>
-          © {date.slice(0, 4)} {t("Aqsa Indoor Games", "اقصیٰ انڈور گیمز")}
-        </small>
-        <a href="/admin">{t("Staff", "عملہ")}</a>
-        {pastHero && p?.enabled && action}
-      </footer>
+      <VenueFooter p={p} date={date} />
     </div>
   );
 }

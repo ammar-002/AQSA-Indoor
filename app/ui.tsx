@@ -9,6 +9,7 @@ import {
   type ButtonHTMLAttributes,
 } from "react";
 import { Slot as RadixSlot } from "@radix-ui/react-slot";
+import { HomeNavigation, VenueBrand } from "./site-nav";
 import { usePathname } from "next/navigation";
 import { cva } from "class-variance-authority";
 import { dateOf, day, type Slot } from "@/lib/calendar";
@@ -112,27 +113,9 @@ export function Shell({
   }, []);
   return (
     <Context.Provider value={{ ur, online }}>
-      <header>
-        <a href="/">
-          <svg viewBox="0 0 40 40" aria-hidden>
-            <rect width="40" height="40" rx="2" fill="var(--lime)" />
-            <path
-              d="M7 30 17 9h7l10 21h-7l-7-15-7 15zm10 0 3-7 4 7z"
-              fill="var(--active)"
-            />
-          </svg>
-          {ur ? "اقصیٰ انڈور گیمز" : "Aqsa Indoor Games"}
-        </a>
-        {home && (
-          <nav
-            className="home-nav"
-            aria-label={ur ? "صفحے کے حصے" : "On this page"}
-          >
-            <a href="#slots">{ur ? "اوقات اور قیمتیں" : "Slots & rates"}</a>
-            <a href="#guide">{ur ? "بکنگ کا طریقہ" : "How to book"}</a>
-            <a href="#visit">{ur ? "رابطہ" : "Visit us"}</a>
-          </nav>
-        )}
+      <header className={home ? "site-header" : undefined}>
+        <VenueBrand home={home} ur={ur} />
+        {home && <HomeNavigation ur={ur} />}
         <ThemeSwitch initial={theme} />
         <button
           onClick={() => {

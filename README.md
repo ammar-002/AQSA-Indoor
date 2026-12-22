@@ -24,6 +24,8 @@ Visitors can select Request custom time on the homepage or date picker. The requ
 
 ## Homepage
 
+The sticky homepage links in `app/site-nav.tsx` use native section anchors and respect reduced motion. The footer in `app/venue-footer.tsx` reads the venue settings. If both address and map are missing, visitors can request directions via WhatsApp.
+
 The homepage uses the same live availability and Pakistan booking window as the calendar. Visitors can pick a date, open any of the first four free slots with the time selected or see the full day. The selected date carries through to custom WhatsApp requests. The homepage layout is in app/home.css and the date controls are in app/home-times.tsx.
 
 The illustrated guide follows the four booking steps. When more than four times are free, the chart groups them by starting hour in Karachi, in six-hour intervals from midnight. Bar lengths compare counts with the busiest group of free slots. Select a group to see its times, or clear it to return to the first four. At checkout the payment bar compares the required advance with the balance. After confirmation it uses the verified amount.
