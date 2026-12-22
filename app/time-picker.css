@@ -240,7 +240,7 @@
     grid-column: 2;
   }
 }
-@media (min-width: 840px) {
+@media (min-width: 1000px) {
   .home-times {
     display: grid;
     grid-template-columns: minmax(325px, 34%) 1fr;
@@ -276,7 +276,7 @@
     padding-inline: 6px;
   }
 }
-@media (max-width: 839px) {
+@media (max-width: 999px) {
   .home-times {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

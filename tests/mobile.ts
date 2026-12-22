@@ -395,6 +395,15 @@ async function main() {
     const bands = page.locator(".time-bands button");
     await expect(bands.locator("strong")).toHaveText(["0", "2", "6", "2"]);
     await expect(bands.first()).toBeDisabled();
+    await page.setViewportSize({ width: 840, height: 780 });
+    await expect
+      .poll(() =>
+        bands.evaluateAll((items) =>
+          items.every((el) => el.scrollWidth <= el.clientWidth + 1),
+        ),
+      )
+      .toBe(true);
+    await page.setViewportSize({ width: 360, height: 780 });
     await bands.nth(2).click();
     await expect(times).toHaveCount(6);
     await expect(times.first()).toContainText("12:00 PM");
@@ -443,9 +452,7 @@ async function main() {
     await button("Try again").click();
     await expect(times.first()).toBeVisible();
     await times.first().click();
-    await expect(page.locator(".day-picker input[type=date]")).toHaveValue(
-      following,
-    );
+    await expect(dateSelector).toHaveValue(following);
     await expect(page.locator("button.slot[aria-pressed=true]")).toHaveCount(1);
     await expect(button("Continue")).toBeVisible();
     await button("Continue").click();
