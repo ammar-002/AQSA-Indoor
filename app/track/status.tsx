@@ -104,8 +104,8 @@ export function Tracking({ secret }: { secret: string }) {
       "رسید موصول ہو گئی۔ عملہ تصدیق کرے گا۔ اسی صفحے پر نتیجہ دیکھیں، دوبارہ رقم نہ بھیجیں۔",
     ),
     confirmed: t(
-      "Your slot is booked. Show this reference at the ground and settle any remaining balance on arrival.",
-      "بکنگ ہو گئی۔ گراؤنڈ پر یہ حوالہ دکھائیں اور بقایا ادا کریں۔",
+      "Your slot is booked. Show this reference and pay any remaining balance when you arrive.",
+      "بکنگ ہو گئی۔ پہنچنے پر یہ حوالہ دکھائیں اور بقایا ادا کریں۔",
     ),
     expired: t(
       "The hold has ended. If you paid, contact staff before booking again.",

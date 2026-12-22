@@ -69,7 +69,10 @@ export function Help({
     ? reference +
       " " +
       t("I need help with my booking.", "میری بکنگ میں مدد درکار ہے۔")
-    : t("When can I book the ground?", "گراؤنڈ کب بک کر سکتا ہوں؟");
+    : t(
+        "When is the next indoor slot available?",
+        "اگلا انڈور سلاٹ کب دستیاب ہے؟",
+      );
   return (
     <a
       href={wa(contact, message)}

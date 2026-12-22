@@ -497,7 +497,7 @@ function SetupAlert({
         "Add your hours, prices and payment account to start taking bookings.",
         "بکنگ کے لیے اوقات، قیمت اور ادائیگی کا اکاؤنٹ درج کریں۔",
       ),
-      t("Set up venue", "گراؤنڈ کی ترتیبات"),
+      t("Set up venue", "انڈور کی ترتیبات"),
     ],
     hours: [
       t(

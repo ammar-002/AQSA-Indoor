@@ -309,7 +309,12 @@ async function main() {
     await expect(modal.getByRole("alert")).toContainText("future");
     await modal.getByRole("button", { name: "Close" }).click();
     const hero = page.locator(".hero img");
-    await expect(hero).toHaveAttribute("src", "/cricket.webp");
+    await expect(hero).toHaveAttribute("src", "/indoor-sports.webp");
+    await expect(page.locator(".hero h1")).toHaveText("Book an indoor slot");
+    await expect(page.locator(".sport-tag")).toHaveText(
+      "Cricket · Football · Futsal",
+    );
+    await expect(hero).toHaveCSS("object-position", "50% 50%");
     await expect
       .poll(() => hero.evaluate((img: HTMLImageElement) => img.naturalWidth))
       .toBeGreaterThan(0);
@@ -337,6 +342,10 @@ async function main() {
     await width();
     await page.setViewportSize({ width: 320, height: 780 });
     await expect(page.locator("header a")).toHaveText("اقصیٰ انڈور گیمز");
+    await expect(page.locator(".sport-tag")).toHaveText(
+      "کرکٹ · فٹ بال · فٹسال",
+    );
+    await expect(page.locator(".hero h1")).toHaveText("انڈور سلاٹ بک کریں");
     await checkHero();
     await button("اپنی پسند کا وقت مانگیں").click();
     await expect(modal).toBeVisible();

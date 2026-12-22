@@ -1,6 +1,6 @@
 # Aqsa Indoor Games
 
-Mobile-first Next.js application for one shared indoor ground. Customers use a private link. Staff manage bookings at `/admin`. English and Urdu share the same schedule. Operations use Asia/Karachi dates and UTC instants. Amounts are integer paisa.
+Mobile-first Next.js application for one shared indoor sports venue. Customers use a private link. Staff manage bookings at `/admin`. English and Urdu share the same schedule. Operations use Asia/Karachi dates and UTC instants. Amounts are integer paisa.
 
 ## Admin security and payments
 
@@ -34,7 +34,7 @@ The homepage is in `app/guest.tsx`, selection and checkout in `app/book/booking.
 
 On **Today**, choose a payment or booking count to filter the list. Select a booking row to see its reference, payment proof and available actions. Select the row again to collapse it. Overdue reviews, imminent arrivals and settlement warnings stay visible when rows are closed. Navigation is on the left on desktop and at the bottom on mobile.
 
-Use the sun or moon in the header to switch themes. A preference cookie keeps the choice across guest and admin pages for a year. Dark is the default. The homepage uses the first approved venue photo, with a generated cricket illustration in WebP format as the fallback.
+Use the sun or moon in the header to switch themes. A preference cookie keeps the choice across guest and admin pages for a year. Dark is the default. The homepage uses the first approved venue photo, with a generated indoor cricket, football and futsal scene in WebP format as the fallback.
 
 Owners can follow the setup notice on **Today** or open **Settings**. Choose **Opening hours → + Add opening hours**, pick the days and enter times or select **24 hours**. Use **Break** for downtime. In **Pricing**, set the base price and add **Special rate** for exceptions. The Saturday and Sunday option excludes Friday. Prices alone do not create slots.
 

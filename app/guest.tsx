@@ -5,6 +5,7 @@ import { type VisitorProps, BookLink, Help } from "./visitor";
 import { dateOf } from "@/lib/calendar";
 import "./visitor.css";
 import { CustomRequest } from "./custom-request";
+const indoorHero = "/indoor-sports.webp";
 export function Home({ p, date, initial }: VisitorProps) {
   const { t, lang } = useText();
   const { data, error, reload } = useLive(
@@ -66,19 +67,21 @@ export function Home({ p, date, initial }: VisitorProps) {
         <img
           alt=""
           fetchPriority="high"
-          src={p?.gallery[0] || "/cricket.webp"}
+          src={p?.gallery[0] || indoorHero}
           onError={(event) => {
             const image = event.currentTarget;
-            if (image.getAttribute("src") !== "/cricket.webp")
-              image.src = "/cricket.webp";
+            if (image.getAttribute("src") !== indoorHero)
+              image.src = indoorHero;
           }}
         />
 
         <div className="hero-copy">
-          <span className="sport-tag">{t("Indoor cricket", "انڈور کرکٹ")}</span>
+          <span className="sport-tag">
+            {t("Cricket · Football · Futsal", "کرکٹ · فٹ بال · فٹسال")}
+          </span>
           <h1>
             {p?.enabled
-              ? t("Book the ground", "گراؤنڈ بک کریں")
+              ? t("Book an indoor slot", "انڈور سلاٹ بک کریں")
               : t("Aqsa Indoor Games", "اقصیٰ انڈور گیمز")}
           </h1>
           {p?.enabled ? (
@@ -175,7 +178,7 @@ export function Home({ p, date, initial }: VisitorProps) {
                   key={i}
                   loading="lazy"
                   src={url}
-                  alt={t("Ground view", "گراؤنڈ کی تصویر")}
+                  alt={t("Indoor venue", "انڈور کی تصویر")}
                 />
               ))}
             </div>

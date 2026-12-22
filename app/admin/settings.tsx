@@ -240,7 +240,7 @@ export function Configuration({
     ],
     [
       "venue",
-      t("Venue details", "گراؤنڈ کی تفصیل"),
+      t("Venue details", "انڈور کی تفصیل"),
       t("Venue & policy", "مقام اور شرائط"),
     ],
     [
@@ -782,7 +782,7 @@ export function Configuration({
           <small>
             {t(
               "Preview is optional. Save applies all pending venue changes.",
-              "جائزہ اختیاری ہے۔ محفوظ کرنے سے گراؤنڈ کی تمام تبدیلیاں لاگو ہوں گی۔",
+              "جائزہ اختیاری ہے۔ محفوظ کرنے سے انڈور کی تمام تبدیلیاں لاگو ہوں گی۔",
             )}
           </small>
           <div className="setting-actions">
