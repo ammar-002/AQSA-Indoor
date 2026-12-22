@@ -299,6 +299,15 @@ async function main() {
     await button("Use light mode").click();
     await page.reload();
     await expect(root).toHaveAttribute("data-theme", "light");
+    const guide = page.locator("#guide ol");
+    await expect(guide.locator("li")).toHaveCount(4);
+    await expect(guide.locator("svg[aria-hidden=true]")).toHaveCount(4);
+    await expect(guide.locator("h3")).toHaveText([
+      /Pick a time/,
+      /Reserve your slot/,
+      /Pay the advance/,
+      /Check confirmation/,
+    ]);
     const requestTime = button("Request custom time");
     await requestTime.click();
     const modal = page.getByRole("dialog");
@@ -317,6 +326,22 @@ async function main() {
     const times = page.locator(".home-slots a");
     await expect(times).toHaveCount(4);
     await expect(times.first()).toContainText("Rs 1,500");
+    const bands = page.locator(".time-bands button");
+    await expect(bands.locator("strong")).toHaveText(["0", "2", "6", "2"]);
+    await expect(bands.first()).toBeDisabled();
+    await bands.nth(2).click();
+    await expect(times).toHaveCount(6);
+    await expect(times.first()).toContainText("12:00 PM");
+    await expect(times.last()).toContainText("5:00 PM");
+    await bands.nth(3).click();
+    await expect(times).toHaveCount(2);
+    await expect(times.first()).toContainText("6:00 PM");
+    await button("Clear filter").click();
+    await expect(times).toHaveCount(4);
+    await bands.nth(1).click();
+    await expect(times).toHaveCount(2);
+    await bands.nth(1).click();
+    await expect(times).toHaveCount(4);
     await expect(page.locator(".hero-actions a")).toHaveAttribute(
       "href",
       "/book?date=" + nextDate,
@@ -337,6 +362,7 @@ async function main() {
     );
     await dateSelector.fill(unavailable);
     await expect(times).toHaveCount(0);
+    await expect(bands).toHaveCount(0);
     await page.route(
       "**/api/availability?next=1&date=" + following,
       (route) => route.fulfill({ status: 429, json: { error: "slow" } }),

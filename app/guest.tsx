@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { useText, wa } from "./ui";
 import { type VisitorProps, BookLink, Help } from "./visitor";
+import { BookingGuide } from "./booking-guide";
 import { HomeTimes } from "./home-times";
 import "./visitor.css";
 import "@fontsource/barlow-condensed/latin-700.css";
@@ -20,36 +21,6 @@ export function Home({ p, date, initial }: VisitorProps) {
     observer.observe(hero);
     return () => observer.disconnect();
   }, []);
-  const steps = [
-    [
-      t("Pick a time", "وقت چنیں"),
-      t(
-        "Choose a date and one or more consecutive slots.",
-        "تاریخ اور ایک یا زیادہ مسلسل سلاٹ چنیں۔",
-      ),
-    ],
-    [
-      t("Reserve your slot", "سلاٹ روکیں"),
-      t(
-        "Enter your name and WhatsApp number to hold the time.",
-        "وقت روکنے کے لیے نام اور واٹس ایپ نمبر لکھیں۔",
-      ),
-    ],
-    [
-      t("Pay the advance", "پیشگی رقم ادا کریں"),
-      t(
-        "Transfer the advance and upload your receipt.",
-        "پیشگی رقم بھیج کر رسید اپ لوڈ کریں۔",
-      ),
-    ],
-    [
-      t("Check confirmation", "تصدیق دیکھیں"),
-      t(
-        "Keep your private link to see when staff confirm.",
-        "تصدیق دیکھنے کے لیے اپنا نجی لنک محفوظ کریں۔",
-      ),
-    ],
-  ];
   const action = p?.enabled ? (
     <BookLink
       date={selected === date ? undefined : selected}
@@ -120,20 +91,7 @@ export function Home({ p, date, initial }: VisitorProps) {
           />
         )}
         <div className="home-info">
-          <section className="guide" id="guide">
-            <h2>{t("How to book", "بکنگ کا طریقہ")}</h2>
-            <ol>
-              {steps.map(([title, description], i) => (
-                <li key={title}>
-                  <span aria-hidden>{i + 1}</span>
-                  <div>
-                    <h3>{title}</h3>
-                    <p>{description}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
+          <BookingGuide />
           {p && (
             <section className="venue-info" id="visit">
               <div>

@@ -1,4 +1,12 @@
-import { dateOf, shift, validDate } from "@/lib/calendar";
+import { useState } from "react";
+import {
+  day,
+  midnight,
+  type Slot,
+  dateOf,
+  shift,
+  validDate,
+} from "@/lib/calendar";
 import { cash, clock, ErrorText, useLive, useText } from "./ui";
 import { dayLabel, Help, type VisitorProps } from "./visitor";
 import { CustomRequest } from "./custom-request";
@@ -88,19 +96,7 @@ export function HomeTimes({ p, date, initial, selected, pick }: Props) {
         ) : !free ? (
           <p>{t("Checking available times…", "دستیاب اوقات دیکھ رہے ہیں…")}</p>
         ) : free.length ? (
-          <ul className="home-slots">
-            {free.slice(0, 4).map((s) => (
-              <li key={s.start}>
-                <a href={"/book?date=" + selected + "&start=" + s.start}>
-                  <bdi>{clock(s.start)}</bdi>
-                  <span>{cash(s.price)}</span>
-                  <span className="forward" aria-hidden>
-                    →
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <HomeSlots key={selected} free={free} selected={selected} />
         ) : (
           <div className="full-day">
             <strong>
@@ -127,5 +123,87 @@ export function HomeTimes({ p, date, initial, selected, pick }: Props) {
         <CustomRequest venue={p} today={date} selected={selected} />
       </div>
     </section>
+  );
+}
+
+function HomeSlots({ free, selected }: { free: Slot[]; selected: string }) {
+  const { t } = useText();
+  const [filter, setFilter] = useState<number | null>(null);
+  const start = midnight(selected);
+  const labels = [
+    t("Night", "رات"),
+    t("Morning", "صبح"),
+    t("Afternoon", "دوپہر"),
+    t("Evening", "شام"),
+  ];
+  const interval = day / labels.length;
+  const bands = labels.map(() => [] as Slot[]);
+  for (const slot of free)
+    bands[Math.floor((slot.start - start) / interval)].push(slot);
+  const peak = Math.max(...bands.map((band) => band.length));
+  const active =
+    free.length > 4 && filter !== null && bands[filter].length ? filter : null;
+  const matches = active === null ? free : bands[active];
+  return (
+    <>
+      {free.length > 4 && (
+        <fieldset className="time-bands">
+          <legend>
+            {t(
+              "Filter free slots by start time",
+              "دستیاب سلاٹ دیکھنے کے لیے وقت چنیں",
+            )}
+          </legend>
+          {bands.map((band, i) => (
+            <button
+              type="button"
+              key={i}
+              aria-pressed={active === i}
+              disabled={!band.length}
+              onClick={() => setFilter(active === i ? null : i)}
+            >
+              <span>{labels[i]}</span>
+              <strong>{band.length}</strong>
+              <span className="band-meter" aria-hidden="true">
+                <span style={{ width: (band.length / peak) * 100 + "%" }} />
+              </span>
+            </button>
+          ))}
+        </fieldset>
+      )}
+      {free.length > 4 && (
+        <div className="slot-caption">
+          {active === null ? (
+            t(
+              "First 4 of " + free.length + " available slots",
+              free.length + " دستیاب سلاٹس میں سے پہلے 4",
+            )
+          ) : (
+            <>
+              <bdi>
+                {clock(start + active * interval)} –{" "}
+                {clock(start + (active + 1) * interval)}
+              </bdi>
+              <button type="button" onClick={() => setFilter(null)}>
+                {t("Clear filter", "فلٹر ہٹائیں")}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      <ul className="home-slots">
+        {(active === null ? matches.slice(0, 4) : matches).map((s) => (
+          <li key={s.start}>
+            <a href={"/book?date=" + selected + "&start=" + s.start}>
+              <bdi>{clock(s.start)}</bdi>
+              <span>{cash(s.price)}</span>
+              <span className="forward" aria-hidden>
+                →
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
