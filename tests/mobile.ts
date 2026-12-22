@@ -334,6 +334,9 @@ async function main() {
         .toBe(true);
     }
     await visitSection("guide");
+    // Exercise the footer in reduced motion from the start of navigation.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(root).toHaveCSS("scroll-behavior", "auto");
     await visitSection("visit");
     const footer = page.locator("#visit");
     const map = footer.locator("iframe");
@@ -351,9 +354,11 @@ async function main() {
     await expect(
       footer.getByRole("link", { name: /^WhatsApp/ }),
     ).toHaveAttribute("href", /^https:\/\/wa\.me\//);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(root).toHaveCSS("scroll-behavior", "auto");
-    await footer.getByRole("link", { name: "Back to top" }).click();
+    const back = footer.getByRole("link", { name: "Back to top" });
+    await back.scrollIntoViewIfNeeded();
+    await expect(back).toBeInViewport({ ratio: 0.95 });
+    await back.click();
+    await expect(page).toHaveURL(/#top$/);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     await expect(nav.locator("[aria-current]")).toHaveText("Home");
     await page.emulateMedia({ reducedMotion: "no-preference" });
