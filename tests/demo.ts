@@ -74,10 +74,10 @@ async function main() {
         assert.equal((await response).status(), denied ? 403 : 200);
         await page.evaluate(() => document.fonts.ready);
         const titles: Record<string, string> = {
-          Calendar: "Weekly group",
-          Bookings: "Apply",
-          Reports: "Gross received",
-          Settings: "Hours & rates",
+          Calendar: "Regular bookings",
+          Bookings: "Show results",
+          Reports: "Total received",
+          Settings: "Save settings",
         };
         await expect(
           denied

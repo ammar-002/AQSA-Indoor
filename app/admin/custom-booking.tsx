@@ -79,8 +79,8 @@ function ExactQuote({
       }}
     >
       <div className="custom-quote" role="status">
-        {t("Available", "دستیاب")} · {t("Calculated price", "حساب شدہ قیمت")}{" "}
-        {cash(data.price)}
+        {t("Available", "دستیاب")} ·{" "}
+        {t("Price for this time", "اس وقت کی قیمت")} {cash(data.price)}
       </div>
       <label className="row">
         <input
@@ -95,7 +95,7 @@ function ExactQuote({
       </label>
       {manual && (
         <label>
-          {t("Final price (PKR)", "حتمی قیمت (روپے)")}
+          {t("Final price (Rs)", "حتمی قیمت (روپے)")}
           <input
             type="number"
             required

@@ -23,7 +23,7 @@ export function VenueBrand({
 
 const links = [
   ["top", "Home", "ہوم"],
-  ["slots", "Slots & rates", "اوقات اور قیمتیں"],
+  ["slots", "Times & prices", "اوقات اور قیمتیں"],
   ["guide", "How to book", "بکنگ کا طریقہ"],
   ["visit", "Visit us", "رابطہ"],
 ] as const;

@@ -170,7 +170,7 @@ export function Book({
         />
         <div className="schedule-tools">
           <span>
-            {p.length} {t("min", "منٹ")} · {t("PKT", "پاکستانی وقت")}
+            {p.length} {t("min", "منٹ")} · {t("Pakistan time", "پاکستانی وقت")}
           </span>
           <CustomRequest venue={p} today={date} selected={day} />
         </div>
@@ -205,7 +205,7 @@ export function Book({
           <div className="panel no-times">
             <strong>
               {t(
-                "No free slots on this date",
+                "No times available on this date",
                 "اس تاریخ پر کوئی وقت خالی نہیں",
               )}
             </strong>
@@ -258,7 +258,7 @@ export function Book({
             {summary}
             <p>
               {t(
-                "Your time is held only after you reserve. You’ll have",
+                "After you reserve, you have",
                 "بکنگ کے بعد رسید بھیجنے کے لیے",
               )}{" "}
               <strong>
@@ -268,7 +268,7 @@ export function Book({
             </p>
             <details className="policy">
               <summary>
-                {t("Cancellation terms", "منسوخی کی شرائط")}{" "}
+                {t("Cancellation policy", "منسوخی کی شرائط")}{" "}
                 <span aria-hidden="true">⌄</span>
               </summary>
               <p>{p.terms[lang]}</p>
@@ -303,8 +303,8 @@ export function Book({
             {priceChanged && (
               <p role="alert">
                 {t(
-                  "Price changed. Edit the time and review your total again.",
-                  "قیمت بدل گئی۔ وقت اور رقم دوبارہ دیکھیں۔",
+                  "The price changed. Choose Edit time to check the new total.",
+                  "قیمت بدل گئی ہے۔ نئی رقم دیکھنے کے لیے وقت بدلیں دبائیں۔",
                 )}
               </p>
             )}

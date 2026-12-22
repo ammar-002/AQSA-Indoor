@@ -188,18 +188,18 @@ export const wa = (phone: string, message: string) =>
 const words: Record<string, [string, string]> = {
   available: ["Available", "دستیاب"],
   selected: ["Selected", "منتخب"],
-  held: ["Held", "عارضی بکنگ"],
+  held: ["Waiting for receipt", "رسید کا انتظار ہے"],
   block: ["Blocked", "بند"],
   booked: ["Booked", "بک ہے"],
   closed: ["Closed", "بند"],
   review: ["Payment under review", "ادائیگی کی جانچ جاری ہے"],
   confirmed: ["Confirmed", "تصدیق ہو گئی"],
-  expired: ["Expired", "مدت ختم"],
-  rejected: ["Rejected", "مسترد"],
-  correction: ["New proof required", "نیا ثبوت درکار ہے"],
+  expired: ["Time ran out", "وقت ختم ہو گیا"],
+  rejected: ["Receipt rejected", "رسید مسترد ہو گئی"],
+  correction: ["Send a new receipt", "نئی رسید بھیجیں"],
   cancelled: ["Cancelled", "منسوخ"],
   completed: ["Completed", "مکمل"],
-  "no-show": ["No-show", "غیر حاضر"],
+  "no-show": ["Did not arrive", "نہیں آئے"],
   wrongPassword: ["Current password is incorrect.", "موجودہ پاس ورڈ غلط ہے۔"],
   samePassword: ["Choose a different password.", "دوسرا پاس ورڈ منتخب کریں۔"],
   passwordLength: [
@@ -220,8 +220,8 @@ const words: Record<string, [string, string]> = {
     "عملے کی رسائی بدل گئی ہے۔ صفحہ تازہ کر کے اکاؤنٹ دوبارہ دیکھیں۔",
   ],
   staleProof: [
-    "This proof has changed. Refresh and review the latest receipt.",
-    "رسید بدل گئی ہے۔ صفحہ تازہ کر کے نئی رسید دیکھیں۔",
+    "A new receipt was sent. Refresh to check it.",
+    "نئی رسید موصول ہوئی ہے۔ صفحہ تازہ کر کے چیک کریں۔",
   ],
   conflict: [
     "Availability or price changed. Refresh and check again.",
@@ -242,21 +242,27 @@ const words: Record<string, [string, string]> = {
     "Check the required advance and payment method.",
     "پیشگی رقم اور طریقہ چیک کریں۔",
   ],
-  amount: ["Check the outstanding amount.", "بقایا رقم چیک کریں۔"],
+  amount: ["Check how much is left to pay.", "باقی رقم چیک کریں۔"],
   image: [
     "Use a valid JPEG, PNG or WebP up to 5 MB.",
     "پانچ ایم بی تک درست تصویر منتخب کریں۔",
   ],
   slow: ["Too many attempts. Try in ten minutes.", "دس منٹ بعد کوشش کریں۔"],
-  settle: ["Resolve paid visits first.", "پہلے ادا شدہ دوروں کا حساب کریں۔"],
+  settle: [
+    "Check payments for existing bookings first.",
+    "پہلے موجودہ بکنگ کی ادائیگیاں چیک کریں۔",
+  ],
   server: [
     "Request failed. Please retry.",
     "درخواست ناکام ہوئی۔ دوبارہ کوشش کریں۔",
   ],
 };
+export function statusText(code: string, ur: boolean) {
+  return (words[code] || words.server)[ur ? 1 : 0];
+}
 export function Label({ code }: { code: string }) {
   const { ur } = useText();
-  return (words[code] || words.server)[ur ? 1 : 0];
+  return statusText(code, ur);
 }
 export function ErrorText({ error }: { error: string }) {
   return error ? (
@@ -413,8 +419,8 @@ export function Slots({
       {inspect && chosen.length > 0 && (
         <p>
           {t(
-            "Only consecutive times can be combined. Tap an end to remove it.",
-            "صرف مسلسل اوقات منتخب کریں۔ ہٹانے کے لیے آخری یا پہلا وقت دبائیں۔",
+            "Choose times next to each other. Tap the first or last to remove it.",
+            "ایک ساتھ لگے اوقات چنیں۔ پہلا یا آخری وقت ہٹانے کے لیے اسے دبائیں۔",
           )}
         </p>
       )}

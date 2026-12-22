@@ -112,7 +112,7 @@ function ScheduleRule({
       <input type="hidden" name={"kind" + i} value={kind} />
       <strong className="rule-label">
         {kind === "rate"
-          ? t("Special rate", "خصوصی نرخ")
+          ? t("Special price", "خاص قیمت")
           : kind === "open"
             ? t("Open", "کھلا")
             : t("Break", "وقفہ")}
@@ -166,7 +166,7 @@ function ScheduleRule({
           <label>
             {kind === "open"
               ? t("Opens at", "کھلنے کا وقت")
-              : t("Start", "آغاز")}
+              : t("Start time", "شروع کا وقت")}
             <input
               required
               type="time"
@@ -178,7 +178,7 @@ function ScheduleRule({
           <label>
             {kind === "open"
               ? t("Closes at", "بند ہونے کا وقت")
-              : t("End", "اختتام")}
+              : t("End time", "ختم ہونے کا وقت")}
             <input
               required
               type="time"
@@ -200,7 +200,7 @@ function ScheduleRule({
         <Money
           name={"rate" + i}
           value={r.price}
-          label={t("Price per slot (PKR)", "فی سلاٹ قیمت")}
+          label={t("Price per slot (Rs)", "فی سلاٹ قیمت (روپے)")}
         />
       )}
     </>
@@ -235,17 +235,17 @@ export function Configuration({
     ["hours", t("Opening hours", "اوقات"), t("Opening hours", "اوقات کار")],
     [
       "pricing",
-      t("Pricing", "قیمتیں"),
-      t("Pricing & advance", "قیمت اور پیشگی رقم"),
+      t("Prices", "قیمتیں"),
+      t("Prices & advance", "قیمتیں اور پیشگی رقم"),
     ],
     [
       "venue",
-      t("Venue details", "انڈور کی تفصیل"),
-      t("Venue & policy", "مقام اور شرائط"),
+      t("Indoor details", "انڈور کی تفصیل"),
+      t("Indoor details & rules", "انڈور کی تفصیل اور اصول"),
     ],
     [
       "payments",
-      t("Payments", "ادائیگیاں"),
+      t("Payment accounts", "ادائیگی کے اکاؤنٹس"),
       t("Payment accounts", "ادائیگی کے اکاؤنٹس"),
     ],
     ["staff", t("Manage staff", "عملے کی ترتیب"), t("Staff", "عملہ")],
@@ -301,11 +301,11 @@ export function Configuration({
     if (failed)
       return action === "preview"
         ? t("Preview failed", "جائزہ نہیں بن سکا")
-        : t("Save not confirmed", "محفوظ ہونے کی تصدیق نہیں ہوئی");
+        : t("Couldn’t confirm save", "محفوظ ہونے کی تصدیق نہیں ہوئی");
     if (staff)
       return edits.includes("staff")
         ? t("Staff form not saved", "عملے کا فارم محفوظ نہیں ہوا")
-        : staffResult || t("Staff access", "عملے کی رسائی");
+        : staffResult || t("Staff accounts", "عملے کے اکاؤنٹ");
     if (invalid)
       return t("Check the highlighted field", "نمایاں خانہ چیک کریں");
     if (changed.length)
@@ -597,8 +597,15 @@ export function Configuration({
             render={(r, i) => <ScheduleRule rule={r} index={String(i)} />}
           />
           <label>
-            {t("Closed dates", "بند تاریخیں")} (YYYY-MM-DD)
-            <textarea name="closed" defaultValue={p?.closed.join("\n")} />
+            {t("Dates to close", "ان تاریخوں پر بند رکھیں")}
+            <textarea
+              placeholder={
+                t("One date per line, e.g. ", "ہر سطر میں ایک تاریخ، مثلاً ") +
+                date
+              }
+              name="closed"
+              defaultValue={p?.closed.join("\n")}
+            />
           </label>
         </section>
         <section
@@ -609,19 +616,25 @@ export function Configuration({
         >
           <p>
             {t(
-              "Special rates override the base price for selected days or hours.",
-              "ایک سلاٹ کی عام قیمت لکھیں۔ مختلف دنوں یا اوقات کے لیے خصوصی نرخ شامل کریں۔",
+              "Special prices replace the usual price on the days or times you choose.",
+              "منتخب دنوں یا اوقات میں عام قیمت کی جگہ خاص قیمت لگے گی۔",
             )}
           </p>
           <div className="setting-grid">
             <Money
               name="base"
               value={p?.base}
-              label={t("Base price per slot (PKR)", "فی وقت قیمت")}
+              label={t("Usual price per slot (Rs)", "فی سلاٹ عام قیمت (روپے)")}
             />
             {(
               [
-                ["length", t("Minutes per slot", "سلاٹ کے منٹ"), 60, 15, 240],
+                [
+                  "length",
+                  t("Slot length (minutes)", "سلاٹ کا دورانیہ (منٹ)"),
+                  60,
+                  15,
+                  240,
+                ],
                 [
                   "window",
                   t("Days customers can book ahead", "بکنگ کے دن"),
@@ -631,7 +644,10 @@ export function Configuration({
                 ],
                 [
                   "hold",
-                  t("Minutes to submit payment proof", "ثبوت بھیجنے کے منٹ"),
+                  t(
+                    "Time to send receipt (minutes)",
+                    "رسید بھیجنے کا وقت (منٹ)",
+                  ),
                   undefined,
                   1,
                   1440,
@@ -651,13 +667,17 @@ export function Configuration({
               </label>
             ))}
             <label>
-              {t("Advance type", "پیشگی رقم کی قسم")}
+              {t("How to set the advance", "پیشگی رقم کیسے طے کریں؟")}
               <select
                 name="advanceType"
                 defaultValue={p?.percent ? "percent" : "fixed"}
               >
-                <option value="fixed">PKR</option>
-                <option value="percent">%</option>
+                <option value="fixed">
+                  {t("Fixed amount (Rs)", "مقررہ رقم (روپے)")}
+                </option>
+                <option value="percent">
+                  {t("Percentage (%)", "فیصد (%)")}
+                </option>
               </select>
             </label>
             <label>
@@ -674,10 +694,10 @@ export function Configuration({
               />
             </label>
           </div>
-          <h3>{t("Special rates", "خصوصی نرخ")}</h3>
+          <h3>{t("Special prices", "خاص قیمتیں")}</h3>
           <Rows<Settings["rules"][number]>
             invalidate={invalidate}
-            title={t("Special rate", "خصوصی نرخ")}
+            title={t("Special price", "خاص قیمت")}
             items={p?.rules.filter((r) => r.kind === "rate") || []}
             blank={{ on: "*", kind: "rate", start: 0, end: 1440 }}
             render={(r, i) => <ScheduleRule rule={r} index={"r" + i} />}
@@ -691,12 +711,12 @@ export function Configuration({
         >
           <p>
             {t(
-              "Enter WhatsApp and your cancellation policy in both languages. Other details are optional. Fill both languages for each detail you add.",
-              "واٹس ایپ نمبر اور دونوں زبانوں میں منسوخی کی شرائط لکھیں۔ باقی تفصیل اختیاری ہے، ہر تفصیل دونوں زبانوں میں لکھیں۔",
+              "Add your WhatsApp number. Write the cancellation policy and any other details in English and Urdu.",
+              "واٹس ایپ نمبر لکھیں۔ منسوخی کے اصول اور دیگر تفصیل انگریزی اور اردو دونوں میں لکھیں۔",
             )}
           </p>
           <label>
-            WhatsApp
+            {t("WhatsApp number", "واٹس ایپ نمبر")}
             <input name="contact" required defaultValue={p?.contact} />
           </label>
           {(["terms", "address", "hours", "facilities"] as const).map(
@@ -728,13 +748,13 @@ export function Configuration({
             ),
           )}
           <label>
-            {t("Map URL", "نقشے کا لنک")}
+            {t("Google Maps link", "گوگل میپس کا لنک")}
             <input type="url" name="map" defaultValue={p?.map} />
           </label>
           <label>
             {t(
-              "Photo URLs, first photo on home",
-              "تصاویر کے لنک، پہلی تصویر ہوم پر",
+              "Photo links (first photo shows on homepage)",
+              "تصاویر کے لنک (پہلی تصویر ہوم پیج پر دکھے گی)",
             )}
             <textarea name="gallery" defaultValue={p?.gallery.join("\n")} />
           </label>
@@ -759,19 +779,21 @@ export function Configuration({
             render={(a, i) => (
               <>
                 <label>
-                  {t("Method", "طریقہ")}
+                  {t("Payment method", "ادائیگی کا طریقہ")}
                   <select name={"method" + i} defaultValue={a.method}>
-                    <option>Bank</option>
+                    <option value="Bank">
+                      {t("Bank transfer", "بینک ٹرانسفر")}
+                    </option>
                     <option>JazzCash</option>
                     <option>Easypaisa</option>
                   </select>
                 </label>
                 <label>
-                  {t("Account title", "اکاؤنٹ کا نام")}
+                  {t("Account holder’s name", "اکاؤنٹ ہولڈر کا نام")}
                   <input name={"title" + i} required defaultValue={a.title} />
                 </label>
                 <label>
-                  {t("Number", "نمبر")}
+                  {t("Account number", "اکاؤنٹ نمبر")}
                   <input name={"number" + i} required defaultValue={a.number} />
                 </label>
               </>
@@ -781,8 +803,8 @@ export function Configuration({
         <div className="editor-footer">
           <small>
             {t(
-              "Preview is optional. Save applies all pending venue changes.",
-              "جائزہ اختیاری ہے۔ محفوظ کرنے سے انڈور کی تمام تبدیلیاں لاگو ہوں گی۔",
+              "Save settings updates all sections you changed.",
+              "محفوظ کرنے سے تمام تبدیل شدہ حصے اپ ڈیٹ ہوں گے۔",
             )}
           </small>
           <div className="setting-actions">
@@ -812,7 +834,8 @@ export function Configuration({
         {preview && (
           <article ref={review} tabIndex={-1} className="review-settings">
             <strong>
-              {t("Preview only", "صرف جائزہ")} · <bdi>{date}</bdi>
+              {t("Preview only", "صرف جائزہ، تبدیلی محفوظ نہیں ہوئی")} ·{" "}
+              <bdi>{date}</bdi>
             </strong>
             <p>
               {t(
@@ -843,7 +866,8 @@ export function Configuration({
             )}
             {preview.conflicts?.map((ref) => (
               <p key={ref} className="warn">
-                {t("Closure conflict", "بندش کا ٹکراؤ")} {ref}
+                {t("Booking on a closed date", "بند تاریخ پر بکنگ موجود ہے")}{" "}
+                {ref}
               </p>
             ))}
             {preview.slots?.map((s) => (
@@ -871,7 +895,9 @@ export function Configuration({
                   )
                 }
               >
-                {s.active ? t("Disable", "بند کریں") : t("Enable", "فعال کریں")}
+                {s.active
+                  ? t("Block sign-in", "لاگ ان روکیں")
+                  : t("Allow sign-in", "لاگ ان کی اجازت دیں")}
               </button>
             )}
           </div>
@@ -890,11 +916,14 @@ export function Configuration({
           }}
         >
           <label>
-            {t("Login", "نام")}
+            {t("Username", "صارف کا نام")}
             <input name="login" required />
           </label>
           <label>
-            {t("Password · 12+ characters", "پاس ورڈ · کم از کم ۱۲ حروف")}
+            {t(
+              "Password (at least 12 characters)",
+              "پاس ورڈ (کم از کم ۱۲ حروف)",
+            )}
             <input
               type="password"
               name="password"
@@ -905,9 +934,9 @@ export function Configuration({
           </label>
           <label className="row">
             <input name="owner" type="checkbox" />
-            {t("Owner", "مالک")}
+            {t("Give full owner access", "مالک کے تمام اختیارات دیں")}
           </label>
-          <button>{t("Add staff", "عملہ شامل کریں")}</button>
+          <button>{t("Add staff member", "عملے کا نیا رکن شامل کریں")}</button>
         </form>
       </section>
     </>
@@ -923,12 +952,14 @@ type Schedule = {
   monthly: boolean;
 };
 export function Recurring({
+  slotMinutes,
   run,
   date,
   group,
 }: {
   run: Run;
   date: string;
+  slotMinutes: number;
   group?: Daily["groups"][number];
 }) {
   const { lang, t } = useText(),
@@ -936,12 +967,16 @@ export function Recurring({
     [preview, set] = useState<Reply>(),
     [draft, save] = useState<object>();
   const v = group?.schedule as Schedule | undefined;
+  const durationCount = Math.min(24, Math.floor(1440 / slotMinutes));
   return (
     <details>
       <summary>
         {group
-          ? t("Edit future visits or extend", "آئندہ اوقات بدلیں یا بڑھائیں")
-          : t("Weekly group", "ہفتہ وار گروپ")}
+          ? t(
+              "Change or extend regular bookings",
+              "آئندہ بکنگ بدلیں یا بڑھائیں",
+            )
+          : t("Regular bookings", "باقاعدہ بکنگ")}
       </summary>
       <form
         onChange={() => set(undefined)}
@@ -956,7 +991,7 @@ export function Recurring({
             from: f.from,
             to: f.to,
             time: mins(f.time),
-            monthly: !!f.monthly,
+            monthly: v?.monthly ?? f.monthly === "monthly",
             weekdays: form.getAll("days").map(Number),
             count: +f.count,
             exclude: f.exclude.split(/[\s,]+/).filter(Boolean),
@@ -973,13 +1008,13 @@ export function Recurring({
               <input name="name" defaultValue={v.name} required />
             </label>
             <label>
-              WhatsApp
+              {t("WhatsApp number", "واٹس ایپ نمبر")}
               <input name="phone" defaultValue={v.phone} required />
             </label>
             <p>
               {t(
-                "All confirmed visits from the start date will be replaced. To extend only, start after the previous end.",
-                "آغاز سے تمام آئندہ بکنگ بدلیں گی۔ توسیع کے لیے آخری تاریخ کے بعد شروع کریں۔",
+                "This replaces bookings from the start date. To add more dates only, start after",
+                "پہلی تاریخ سے بکنگ بدل جائے گی۔ صرف نئی تاریخیں شامل کرنے کے لیے اس تاریخ کے بعد شروع کریں",
               )}{" "}
               {v.to}
             </p>
@@ -988,26 +1023,31 @@ export function Recurring({
           <GuestFields />
         )}
         <label>
-          {t("Start date", "شروع")}
+          {t("Start date", "پہلی تاریخ")}
           <input type="date" name="from" defaultValue={date} required />
         </label>
         <label>
-          {t("Through", "تک")}
+          {t("End date", "آخری تاریخ")}
           <input type="date" name="to" required defaultValue={v?.to} />
         </label>
-        {days.map((d, i) => (
-          <label className="row" key={i}>
-            {d}
-            <input
-              name="days"
-              type="checkbox"
-              value={i}
-              defaultChecked={v?.weekdays.includes(i)}
-            />
-          </label>
-        ))}
+        <fieldset>
+          <legend>
+            {t("Repeat every week on", "ہر ہفتے ان دنوں میں بکنگ کریں")}
+          </legend>
+          {days.map((d, i) => (
+            <label className="row" key={i}>
+              {d}
+              <input
+                name="days"
+                type="checkbox"
+                value={i}
+                defaultChecked={v?.weekdays.includes(i)}
+              />
+            </label>
+          ))}
+        </fieldset>
         <label>
-          {t("Start time", "وقت")}
+          {t("Start time", "شروع کا وقت")}
           <input
             type="time"
             name="time"
@@ -1016,31 +1056,84 @@ export function Recurring({
           />
         </label>
         <label>
-          {t("Slots per visit", "فی دورہ اوقات")}
-          <input
-            type="number"
-            min="1"
-            max="24"
-            required
+          {t("How long each time?", "ہر بار کتنی دیر؟")}
+          <select
             name="count"
-            defaultValue={v?.count || 1}
-          />
-        </label>
-        <label className="row">
-          {t("Monthly billing", "ماہانہ حساب")}
-          <input type="checkbox" name="monthly" defaultChecked={v?.monthly} />
+            defaultValue={
+              v?.count && v.count > durationCount ? "" : (v?.count ?? 1)
+            }
+            required
+          >
+            {v && v.count > durationCount && (
+              <option value="" disabled>
+                {t("Choose a shorter time", "کم دورانیہ چنیں")}
+              </option>
+            )}
+            {Array.from({ length: durationCount }, (_, i) => {
+              const minutes = (i + 1) * slotMinutes;
+              return (
+                <option key={i} value={i + 1}>
+                  {minutes % 60 === 0
+                    ? t(
+                        minutes === 60 ? "1 hour" : minutes / 60 + " hours",
+                        minutes / 60 + (minutes === 60 ? " گھنٹہ" : " گھنٹے"),
+                      )
+                    : t(minutes + " minutes", minutes + " منٹ")}
+                </option>
+              );
+            })}
+          </select>
         </label>
         <label>
-          {t("Exclude dates", "خارج تاریخیں")} (YYYY-MM-DD)
-          <textarea name="exclude" />
+          {t("Payment schedule", "ادائیگی کب ہوگی؟")}
+          <select
+            name="monthly"
+            disabled={!!v}
+            defaultValue={v?.monthly ? "monthly" : "visit"}
+          >
+            <option value="visit">
+              {t("Each time they play", "ہر بار کھیلنے پر")}
+            </option>
+            <option value="monthly">{t("Monthly", "ہر مہینے")}</option>
+          </select>
         </label>
-        <button>{t("Preview visits", "دورے دیکھیں")}</button>
+        <label>
+          {t("Dates to skip (optional)", "یہ تاریخیں چھوڑ دیں (اختیاری)")}
+          <textarea
+            name="exclude"
+            placeholder={
+              t("One date per line, e.g. ", "ہر سطر میں ایک تاریخ، مثلاً ") +
+              date
+            }
+          />
+        </label>
+        <button>
+          {t("Check dates & prices", "تاریخیں اور قیمتیں دیکھیں")}
+        </button>
         {preview?.dates && (
           <article>
+            {preview.dates.length === 0 && (
+              <p role="status">
+                {t(
+                  "No dates match. Check the days and dates you picked.",
+                  "کوئی تاریخ نہیں ملی۔ منتخب دن اور تاریخیں چیک کریں۔",
+                )}
+              </p>
+            )}
+            {preview.dates.some((r) => r.total === null) && (
+              <p role="alert">
+                {t(
+                  "Choose a different time or add the unavailable dates to Dates to skip.",
+                  "دوسرا وقت چنیں یا غیر دستیاب تاریخیں چھوڑ دیں۔",
+                )}
+              </p>
+            )}
             {preview.dates.map((r) => (
               <p key={r.date}>
                 {r.date} ·{" "}
-                {r.total === null ? t("Conflict", "ٹکراؤ") : cash(r.total)}
+                {r.total === null
+                  ? t("Time unavailable", "وقت دستیاب نہیں")
+                  : cash(r.total)}
               </p>
             ))}
             <Button
@@ -1049,14 +1142,21 @@ export function Recurring({
               disabled={!preview.total || preview.dates.some((r) => !r.total)}
               onClick={() => {
                 if (
-                  confirm(preview.dates!.length + " · " + cash(preview.total!))
+                  confirm(
+                    t("Book these dates?", "ان تاریخوں کی بکنگ کریں؟") +
+                      " " +
+                      preview.dates!.length +
+                      " · " +
+                      cash(preview.total!),
+                  )
                 )
                   run("series", { ...draft, expected: preview.total }, () =>
                     set(undefined),
                   );
               }}
             >
-              {t("Confirm", "تصدیق")} · {cash(preview.total!)}
+              {t("Book these dates", "ان تاریخوں کی بکنگ کریں")} ·{" "}
+              {cash(preview.total!)}
             </Button>
           </article>
         )}

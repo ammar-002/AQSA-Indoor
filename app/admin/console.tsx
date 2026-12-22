@@ -10,6 +10,7 @@ import {
   Button,
   ErrorText,
   Label,
+  statusText,
   Slots,
   cash,
   clock,
@@ -57,8 +58,8 @@ function Login({ changed = false }: { changed?: boolean }) {
       {changed && (
         <span role="status">
           {t(
-            "Password changed. All sessions ended. Sign in again.",
-            "پاس ورڈ تبدیل ہو گیا۔ تمام سیشن ختم ہو گئے۔ دوبارہ لاگ ان کریں۔",
+            "Password changed. You’ve been signed out on all devices. Sign in again.",
+            "پاس ورڈ بدل گیا ہے۔ تمام ڈیوائسز سے لاگ آؤٹ ہو گیا ہے۔ دوبارہ لاگ ان کریں۔",
           )}
         </span>
       )}
@@ -303,7 +304,7 @@ function Console({ today }: { today: string }) {
             {view === "bookings" ? (
               <>
                 <label>
-                  {t("Name, phone or reference", "نام، فون یا حوالہ")}
+                  {t("Name, phone or booking ID", "نام، فون یا بکنگ نمبر")}
                   <input name="search" />
                 </label>
                 <select aria-label={t("Status", "حالت")} name="status">
@@ -335,11 +336,11 @@ function Console({ today }: { today: string }) {
                 <Methods filter />
                 <label className="row">
                   <input name="monthly" type="checkbox" value="yes" />
-                  {t("Whole month", "پورا مہینہ")}
+                  {t("Full month", "پورا مہینہ")}
                 </label>
               </>
             )}
-            <Button primary>{t("Apply", "لاگو کریں")}</Button>
+            <Button primary>{t("Show results", "نتائج دکھائیں")}</Button>
             {filter && (
               <button type="reset">{t("Clear filters", "فلٹر ہٹائیں")}</button>
             )}
@@ -403,7 +404,11 @@ function Console({ today }: { today: string }) {
                         stop={() => move(undefined)}
                       />
                       {view === "calendar" && (
-                        <Recurring run={run} date={date} />
+                        <Recurring
+                          run={run}
+                          date={date}
+                          slotMinutes={data.plan.length}
+                        />
                       )}
                     </>
                   )}
@@ -411,12 +416,12 @@ function Console({ today }: { today: string }) {
                   <div className="queue-heading">
                     <h2>
                       {filter === "&focus=review"
-                        ? t("Payment reviews", "ادائیگی کی جانچ")
+                        ? t("Payments to check", "ادائیگیاں چیک کریں")
                         : filter === "&focus=due"
-                          ? t("Unpaid visits", "بقایا بکنگ")
+                          ? t("Payments due", "باقی ادائیگیاں")
                           : filter
-                            ? t("Confirmed today", "آج کی بکنگ")
-                            : t("Booking activity", "بکنگ کی تفصیل")}
+                            ? t("Confirmed bookings", "آج کی پکی بکنگ")
+                            : t("Bookings", "بکنگ")}
                     </h2>
                     {filter && (
                       <button onClick={() => go("today")}>
@@ -435,7 +440,10 @@ function Console({ today }: { today: string }) {
                   {!data.bookings.length && (
                     <p className="empty-list">
                       {filter
-                        ? t("No matching bookings", "کوئی بکنگ نہیں ملی")
+                        ? t(
+                            "No bookings match your search",
+                            "اس تلاش میں کوئی بکنگ نہیں ملی",
+                          )
                         : t("No bookings to show", "کوئی بکنگ نہیں ہے")}
                     </p>
                   )}
@@ -574,7 +582,11 @@ function Editor({
           "No hours scheduled for this date. Choose another day.",
           "اس تاریخ کے اوقات مقرر نہیں۔ دوسرا دن منتخب کریں۔",
         )}
-        {moving && <button onClick={stop}>{t("Stop moving", "واپس")}</button>}
+        {moving && (
+          <button onClick={stop}>
+            {t("Keep original time", "پہلا وقت رکھیں")}
+          </button>
+        )}
       </p>
     );
   const advance = advanceFor(expected, p);
@@ -583,17 +595,17 @@ function Editor({
       <summary className={calendar ? "" : "primary"}>
         <Icon name="calendar" />
         {moving
-          ? t("Move booking", "وقت بدلیں") + " " + moving.ref
+          ? t("Change booking time", "بکنگ کا وقت بدلیں") + " " + moving.ref
           : t("+ Add booking or block time", "بکنگ یا بند وقت شامل کریں")}
         <Icon name="chevron" />
       </summary>
       {allowCustom && (
         <div className="time-mode">
           <button aria-pressed={!custom} onClick={() => setCustom(false)}>
-            {t("Fixed slots", "مقررہ سلاٹ")}
+            {t("Listed times", "موجودہ اوقات")}
           </button>
           <button aria-pressed={custom} onClick={() => setCustom(true)}>
-            {t("Custom time", "اپنا وقت")}
+            {t("Set exact time", "اپنا وقت درج کریں")}
           </button>
         </div>
       )}
@@ -611,16 +623,16 @@ function Editor({
       ) : !data.slots.length ? (
         <p>
           {t(
-            "No full slots scheduled for this date.",
-            "اس تاریخ پر مکمل سلاٹ دستیاب نہیں۔",
+            "No full slots on this date.",
+            "اس تاریخ میں پورا سلاٹ خالی نہیں ہے۔",
           )}
         </p>
       ) : (
         <>
           <p>
             {t(
-              "Pick consecutive free slots to book or block. Select a booked time to see the booking.",
-              "بکنگ یا وقت بند کرنے کے لیے مسلسل دستیاب سلاٹ منتخب کریں۔ تفصیل کے لیے بک کیا ہوا وقت منتخب کریں۔",
+              "Select times next to each other. Tap a booked time for details.",
+              "ایک ساتھ لگے اوقات چنیں۔ تفصیل کے لیے بک شدہ وقت دبائیں۔",
             )}
           </p>
           <div className="slot-grid">
@@ -653,7 +665,11 @@ function Editor({
               }}
             />
           </div>
-          {moving && <button onClick={stop}>{t("Stop moving", "واپس")}</button>}
+          {moving && (
+            <button onClick={stop}>
+              {t("Keep original time", "پہلا وقت رکھیں")}
+            </button>
+          )}
           {!!lines.length && (
             <form
               key={expected}
@@ -695,7 +711,8 @@ function Editor({
               </h3>
               {moving ? (
                 <p>
-                  {t("Difference", "فرق")} {cash(expected - moving.total)}
+                  {t("Price change", "قیمت میں فرق")}{" "}
+                  {cash(expected - moving.total)}
                 </p>
               ) : (
                 <>
@@ -714,7 +731,13 @@ function Editor({
                   )}
                 </>
               )}
-              <Button primary>{t("Save", "محفوظ کریں")}</Button>
+              <Button primary>
+                {moving
+                  ? t("Save new time", "نیا وقت محفوظ کریں")
+                  : block
+                    ? t("Block this time", "یہ وقت بند کریں")
+                    : t("Save booking", "بکنگ محفوظ کریں")}
+              </Button>
             </form>
           )}
         </>
@@ -747,7 +770,14 @@ function BookingRow({
         " · " +
         range(b.start, b.end) +
         " · " +
-        t("Enter reason", "وجہ لکھیں"),
+        (action === "reject"
+          ? t(
+              "Why reject this receipt and release the time?",
+              "رسید مسترد کر کے وقت کیوں خالی کرنا ہے؟",
+            )
+          : action === "correction"
+            ? t("What should the customer fix?", "گاہک کیا درست کرے؟")
+            : t("Why cancel this booking?", "بکنگ کیوں منسوخ کرنی ہے؟")),
     );
     if (reason)
       run(action, {
@@ -771,7 +801,14 @@ function BookingRow({
             });
         }}
       >
-        <Money value={value} />
+        <Money
+          value={value}
+          label={
+            action === "refund"
+              ? t("Amount refunded (Rs)", "واپس کی گئی رقم (روپے)")
+              : undefined
+          }
+        />
         <Methods cash={!review} />
         <Button primary>{label}</Button>
       </form>
@@ -782,7 +819,7 @@ function BookingRow({
       <article id={b.id}>
         {range(b.start, b.end)} · {b.reason}{" "}
         <button onClick={() => run("unblock", { id })}>
-          {t("Unblock", "کھولیں")}
+          {t("Reopen time", "وقت دوبارہ کھولیں")}
         </button>
       </article>
     );
@@ -819,7 +856,9 @@ function BookingRow({
         <Icon name="chevron" />
       </button>
       {review && Date.now() - b.updated > 900000 && (
-        <p className="warn">{t("Review overdue", "فوری جانچ کریں")}</p>
+        <p className="warn">
+          {t("Payment check overdue", "ادائیگی چیک کرنے میں دیر ہو گئی")}
+        </p>
       )}
       {(review || active) &&
         b.start > Date.now() &&
@@ -829,7 +868,9 @@ function BookingRow({
           </p>
         )}
       {(due < 0 || (b.status === "cancelled" && b.paid > 0)) && (
-        <p className="warn">{t("Settlement required", "حساب درکار ہے")}</p>
+        <p className="warn">
+          {t("Check excess payment", "اضافی رقم چیک کریں")}
+        </p>
       )}
       <div
         hidden={!expanded}
@@ -855,27 +896,31 @@ function BookingRow({
                   >
                     <img
                       className="max-h-80"
-                      alt={t("Proof", "ثبوت")}
+                      alt={t("Payment receipt", "ادائیگی کی رسید")}
                       src={"/api/admin/proof/" + b.proof}
                     />
                   </a>
                   <div>
                     <h3>
-                      {t("Expected advance", "پیشگی رقم")} {cash(b.advance)}
+                      {t("Advance required", "درکار پیشگی رقم")}{" "}
+                      {cash(b.advance)}
                     </h3>
                     {payment(
                       "approve",
-                      t("Verify receipt & confirm", "وصولی کی تصدیق کریں"),
+                      t(
+                        "Confirm payment & booking",
+                        "ادائیگی اور بکنگ کی تصدیق کریں",
+                      ),
                       b.advance,
                     )}
                   </div>
                 </div>
                 <div className="row my-3">
                   <button onClick={() => reason("correction")}>
-                    {t("Request correction", "درست ثبوت مانگیں")}
+                    {t("Ask for a new receipt", "نئی رسید مانگیں")}
                   </button>
                   <button onClick={() => reason("reject")}>
-                    {t("Reject", "مسترد")}
+                    {t("Reject & release time", "مسترد کر کے وقت خالی کریں")}
                   </button>
                 </div>
               </>
@@ -883,25 +928,33 @@ function BookingRow({
             {["confirmed", "completed", "no-show"].includes(b.status) &&
               due > 0 && (
                 <details>
-                  <summary>{t("Collect payment", "رقم وصول کریں")}</summary>
-                  {payment("collect", t("Collect", "وصول کریں"), due)}
+                  <summary>{t("Record a payment", "وصولی درج کریں")}</summary>
+                  {payment(
+                    "collect",
+                    t("Save payment", "وصولی محفوظ کریں"),
+                    due,
+                  )}
                 </details>
               )}
             {group?.monthly && (
               <details>
                 <summary>
-                  {t("Monthly receipt", "ماہانہ ادائیگی")} {b.month}
+                  {t("Record monthly payment", "ماہانہ وصولی درج کریں")}{" "}
+                  {b.month}
                 </summary>
                 {payment(
                   "monthly",
-                  t("Allocate oldest first", "پہلے پرانی رقم ادا کریں"),
+                  t(
+                    "Record payment · oldest first",
+                    "پہلے پرانی بکنگ کی وصولی درج کریں",
+                  ),
                   0,
                 )}
               </details>
             )}
             {data.actor.owner && b.paid > 0 && (
               <details>
-                <summary>{t("Refund", "رقم واپس کریں")}</summary>
+                <summary>{t("Refund details", "واپسی کی تفصیل")}</summary>
                 {payment(
                   "refund",
                   t("Record refund", "واپسی درج کریں"),
@@ -911,13 +964,15 @@ function BookingRow({
             )}
             <div className="row">
               {active && b.start > Date.now() && (
-                <button onClick={move}>{t("Move", "بدلیں")}</button>
+                <button onClick={move}>{t("Change time", "وقت بدلیں")}</button>
               )}
               {active &&
                 b.end <= Date.now() &&
                 ["completed", "no-show"].map((action) => (
                   <button key={action} onClick={() => run(action, { id })}>
-                    <Label code={action} />
+                    {action === "completed"
+                      ? t("Mark as played", "کھیل مکمل ہوا")
+                      : t("Mark as absent", "غیر حاضر درج کریں")}
                   </button>
                 ))}
               {["confirmed", "review", "held", "correction"].includes(
@@ -932,8 +987,8 @@ function BookingRow({
                   if (
                     confirm(
                       t(
-                        "Verified identity? This replaces the previous private link.",
-                        "شناخت چیک کی؟ پرانا لنک ختم ہو جائے گا۔",
+                        "Is this the right customer? Creating a new booking link will disable the old one.",
+                        "کیا یہ درست گاہک ہے؟ نیا بکنگ لنک بننے سے پرانا لنک بند ہو جائے گا۔",
                       ),
                     )
                   )
@@ -947,15 +1002,7 @@ function BookingRow({
                               : "Aqsa Indoor Games booking update",
                             b.ref,
                             range(b.start, b.end),
-                            b.lang === "ur"
-                              ? (
-                                  {
-                                    confirmed: "تصدیق",
-                                    correction: "درست ثبوت بھیجیں",
-                                    cancelled: "منسوخ",
-                                  } as Record<string, string>
-                                )[b.status] || "تفصیل دیکھیں"
-                              : b.status,
+                            statusText(b.status, b.lang === "ur"),
                             ["correction", "cancelled", "rejected"].includes(
                               b.status,
                             )
@@ -968,16 +1015,21 @@ function BookingRow({
                     );
                 }}
               >
-                WhatsApp
+                {t("New link for WhatsApp", "واٹس ایپ کے لیے نیا لنک")}
               </button>
               {message && (
                 <a className="cta primary" href={message}>
-                  {t("Open message", "پیغام کھولیں")}
+                  {t("Open WhatsApp", "واٹس ایپ کھولیں")}
                 </a>
               )}
             </div>
-            {group && (
-              <Recurring date={dateOf(b.start)} run={run} group={group} />
+            {group && data.plan && (
+              <Recurring
+                slotMinutes={data.plan.length}
+                date={dateOf(b.start)}
+                run={run}
+                group={group}
+              />
             )}
           </>
         )}
@@ -1002,7 +1054,7 @@ function PaymentChart({ rows }: { rows: Report["breakdown"] }) {
                   <span>
                     {key === "gross"
                       ? t("Received", "وصولی")
-                      : t("Refunds / reversals", "واپسی / منسوخی")}
+                      : t("Refunds & deductions", "واپسی اور کٹوتیاں")}
                   </span>
                   <bdi>{cash(row[key])}</bdi>
                   <progress
@@ -1022,12 +1074,12 @@ function PaymentChart({ rows }: { rows: Report["breakdown"] }) {
 function Reports({ data, run }: { data: Report; run: Run }) {
   const { t } = useText();
   const totals = [
-    ["net", t("Net collected", "خالص وصولی")],
-    ["gross", t("Gross received", "کل وصولی")],
-    ["refunds", t("Refunds / negative entries", "واپسی")],
-    ["outstanding", t("Outstanding", "بقایا")],
-    ["value", t("Play value", "بکنگ کی مالیت")],
-    ["credit", t("Credit", "کریڈٹ")],
+    ["net", t("Net after deductions", "واپسی اور تصحیح کے بعد رقم")],
+    ["gross", t("Total received", "کل وصولی")],
+    ["refunds", t("Refunds & deductions", "واپسی اور کٹوتیاں")],
+    ["outstanding", t("Still to collect", "وصولی باقی ہے")],
+    ["value", t("Booking total", "بکنگ کی کل رقم")],
+    ["credit", t("Extra paid", "اضافی وصولی")],
   ] as const;
   return (
     <>
@@ -1078,11 +1130,16 @@ function Reports({ data, run }: { data: Report; run: Run }) {
           {!r.reversal && (
             <button
               onClick={() => {
-                const reason = prompt(t("Reason for reversal", "واپسی کی وجہ"));
+                const reason = prompt(
+                  t(
+                    "Why are you undoing this entry?",
+                    "یہ اندراج کیوں واپس لے رہے ہیں؟",
+                  ),
+                );
                 if (reason) run("reverse", { id: r.id, reason });
               }}
             >
-              {t("Reverse entry", "اندراج واپس کریں")}
+              {t("Undo this entry", "یہ اندراج واپس لیں")}
             </button>
           )}
         </article>

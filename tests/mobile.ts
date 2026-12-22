@@ -119,7 +119,7 @@ async function main() {
       }
     };
     await fillSettings({ start0: "10:00", end0: "20:00" });
-    await section("Pricing").click();
+    await section("Prices").click();
     await expect(owner.locator("[name=advance]")).toBeInViewport();
     await fillSettings({
       base: "1500",
@@ -130,7 +130,7 @@ async function main() {
     owner.once("dialog", (dialog) => dialog.dismiss());
     await section("Today").click();
     await expect(status).toContainText("Unsaved changes");
-    await section("Payments").click();
+    await section("Payment accounts").click();
     await owner.getByText("+ Payment account").click();
     await fillSettings({
       title0: "Test",
@@ -138,7 +138,7 @@ async function main() {
     });
     await section("Preview").click();
     await expect(owner.locator("[name=contact]")).toBeFocused();
-    await expect(section("Venue details")).toHaveAttribute(
+    await expect(section("Indoor details")).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -148,7 +148,7 @@ async function main() {
       termsen: "Test policy",
       termsur: "ٹیسٹ",
     });
-    await section("Pricing").click();
+    await section("Prices").click();
     await owner.getByLabel("Preview date").fill(shift(dateOf(Date.now()), 1));
     await expect(owner.locator("[name=base]")).toHaveValue("1500");
     const preview = owner.getByRole("button", { name: "Preview", exact: true });
@@ -156,7 +156,7 @@ async function main() {
     await preview.click();
     await expect(save).toBeVisible();
     await expect(status).toContainText("Unsaved changes");
-    await owner.getByText("+ Special rate").click();
+    await owner.getByText("+ Special price").click();
     await expect(owner.locator(".review-settings")).toHaveCount(0);
     await expect(save).toBeInViewport();
     await expect(owner.locator("[name=kindr0]")).toHaveValue("rate");
@@ -176,7 +176,7 @@ async function main() {
       { times: 1 },
     );
     await save.click();
-    await expect(status).toContainText("Save not confirmed");
+    await expect(status).toContainText("Couldn’t confirm save");
     await expect(owner.locator("[name=base]")).toHaveValue("1500");
     await save.click();
     await expect(status).toContainText("Saved");
@@ -213,7 +213,7 @@ async function main() {
     await section("Manage staff").click();
     await owner.locator("#staff input[name=login]").fill("draft");
     await expect(status).toContainText("Staff form not saved");
-    await section("Payments").click();
+    await section("Payment accounts").click();
     await expect(status).toContainText("Saved");
     await expect(owner.locator("[name=number0]")).toHaveValue(
       "PRIVATE_PAYOUT_ACCOUNT",
@@ -246,14 +246,14 @@ async function main() {
       ).status(),
       403,
     );
-    await section("Password").click();
+    await section("Change password").click();
     const current = owner.locator("[name=currentPassword]");
     const next = owner.locator("[name=newPassword]");
     const confirm = owner.locator("[name=confirmPassword]");
     const savePassword = section("Save password");
     await current.fill(pass);
     await owner.keyboard.press("Escape");
-    await section("Password").click();
+    await section("Change password").click();
     await expect(current).toHaveValue("");
     await current.fill(randomUUID());
     const replacement = randomUUID();
@@ -368,9 +368,9 @@ async function main() {
       /Pick a time/,
       /Reserve your slot/,
       /Pay the advance/,
-      /Check confirmation/,
+      /Check your booking/,
     ]);
-    const requestTime = button("Request custom time");
+    const requestTime = button("Request another time");
     await requestTime.click();
     const modal = page.getByRole("dialog");
     await expect(
@@ -527,7 +527,7 @@ async function main() {
     await button("Use dark mode").click();
     await expect(root).toHaveAttribute("data-theme", "dark");
     await page
-      .getByRole("link", { name: /Check available slots/ })
+      .getByRole("link", { name: /See available times/ })
       .first()
       .click();
     const tomorrow = shift(dateOf(Date.now()), 1);
@@ -607,9 +607,9 @@ async function main() {
       "Rs 450",
       "Rs 1,050",
     ]);
-    await page.getByText("Cancellation terms").click();
+    await page.getByText("Cancellation policy").click();
     await expect(page.getByText("Test policy")).toBeVisible();
-    await page.getByText("Cancellation terms").click();
+    await page.getByText("Cancellation policy").click();
     await page.locator("input[name=name]").fill("Mobile guest");
     await page.locator("input[name=phone]").fill("123");
     await button("Reserve and pay").click();
@@ -633,9 +633,9 @@ async function main() {
     const trackingUrl = page.url();
     await expect(activeStep).toContainText("Payment");
     await expect(page.locator(".payment-split")).toHaveCount(0);
-    await expect(button("Copy private link")).toBeInViewport();
+    await expect(button("Copy booking link")).toBeInViewport();
     await context.grantPermissions(["clipboard-write", "clipboard-read"]);
-    await button("Copy private link").click();
+    await button("Copy booking link").click();
     await expect(button("Copied ✓")).toBeVisible();
     assert.ok(
       await page.evaluate(
@@ -653,13 +653,13 @@ async function main() {
       mimeType: "image/png",
       buffer: Buffer.from("test"),
     });
-    await button("Submit proof").click();
+    await button("Send receipt").click();
     await expect(page.locator("form [role=alert]")).toBeVisible();
     await file.setInputFiles("public/aqsa-192.png");
-    await button("Submit proof").click();
+    await button("Send receipt").click();
     await expect(page.getByText("Payment under review")).toBeVisible();
     await expect(activeStep).toContainText("Status");
-    await expect(button("Submit proof")).toHaveCount(0);
+    await expect(button("Send receipt")).toHaveCount(0);
     const proof = await db.proof.findFirstOrThrow();
     assert.equal(
       (await context.request.get("/api/admin/proof/" + proof.id)).status(),
@@ -691,14 +691,14 @@ async function main() {
     page.on("dialog", (d) => d.accept());
     const guestRow = page.getByRole("button", { name: /Mobile guest/ });
     await expect(guestRow).toHaveAttribute("aria-expanded", "false");
-    await expect(button("Verify receipt & confirm")).toHaveCount(0);
+    await expect(button("Confirm payment & booking")).toHaveCount(0);
     await guestRow.click();
     await expect(guestRow).toHaveAttribute("aria-expanded", "true");
     await width();
     await guestRow.click();
-    await expect(button("Verify receipt & confirm")).toHaveCount(0);
+    await expect(button("Confirm payment & booking")).toHaveCount(0);
     await guestRow.click();
-    await button("Verify receipt & confirm").click();
+    await button("Confirm payment & booking").click();
     await expect(page.getByText("Saved")).toBeVisible();
     const receipt = await context.newPage();
     await receipt.goto(trackingUrl);
@@ -713,7 +713,46 @@ async function main() {
     await expect(receipt.locator("input[type=file]")).toHaveCount(0);
     await receipt.close();
     await button("Calendar").click();
-    await expect(page.getByText("Weekly group")).toBeVisible();
+    const regular = page.getByText("Regular bookings", { exact: true });
+    await expect(regular).toBeVisible();
+    await regular.click();
+    const repeat = page.locator("details[open]").filter({ has: regular });
+    await expect(repeat.getByLabel("End date")).toBeVisible();
+    await expect(repeat.locator("[name=days]")).toHaveCount(7);
+    const duration = repeat.getByLabel("How long each time?");
+    await duration.selectOption({ label: "2 hours" });
+    await expect(duration).toHaveValue("2");
+    const billing = repeat.getByLabel("Payment schedule");
+    await expect(billing).toHaveValue("visit");
+    await billing.selectOption({ label: "Monthly" });
+    const skipDates = repeat.getByLabel("Dates to skip (optional)");
+    await expect(skipDates).toBeVisible();
+    await repeat.getByLabel("Name", { exact: true }).fill("Weekly customer");
+    await repeat.getByLabel("WhatsApp number").fill("03001234567");
+    await repeat.getByLabel("Start date").fill(tomorrow);
+    await repeat.getByLabel("End date").fill(tomorrow);
+    await repeat
+      .locator("[name=days]")
+      .nth(new Date(tomorrow).getUTCDay())
+      .check();
+    const weeklyStart = repeat.getByLabel("Start time");
+    await weeklyStart.fill("10:00");
+    const checkDates = button("Check dates & prices");
+    await checkDates.click();
+    await expect(repeat.getByText(/Time unavailable/)).toBeVisible();
+    await expect(button("Book these dates · Rs 0")).toBeDisabled();
+    await weeklyStart.fill("14:00");
+    await checkDates.click();
+    await expect(button("Book these dates · Rs 3,000")).toBeEnabled();
+    await skipDates.fill(tomorrow);
+    await expect(repeat.locator("article")).toHaveCount(0);
+    await width();
+    await button("اردو").click();
+    await expect(page.getByText("باقاعدہ بکنگ", { exact: true })).toBeVisible();
+    await expect(page.locator("select[name=monthly]")).toHaveValue("monthly");
+    await width();
+    await button("English").click();
+    await regular.click();
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("date=" + tomorrow)),
       page.getByLabel("Date", { exact: true }).fill(tomorrow),
@@ -722,7 +761,7 @@ async function main() {
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator(".booking-head")).toBeVisible();
     await guestRow.click();
-    await expect(button("WhatsApp")).toBeVisible();
+    await expect(button("New link for WhatsApp")).toBeVisible();
     await page.setViewportSize({ width: 360, height: 780 });
     await expect(page.locator(".booking-head")).toBeHidden();
     await Promise.all([
@@ -730,9 +769,9 @@ async function main() {
         (r) =>
           r.url().includes("view=calendar") && r.request().method() === "GET",
       ),
-      button("WhatsApp").click(),
+      button("New link for WhatsApp").click(),
     ]);
-    const draft = page.getByRole("link", { name: "Open message" });
+    const draft = page.getByRole("link", { name: "Open WhatsApp" });
     await expect(draft).toBeVisible();
     const target = new URL((await draft.getAttribute("href"))!);
     assert.equal(target.host, "wa.me");
@@ -753,9 +792,9 @@ async function main() {
     await page
       .getByRole("textbox", { name: "WhatsApp number" })
       .fill("+923009876543");
-    await button("Save").click();
+    await button("Save booking").click();
     await expect(page.getByText(/Phone booking/)).toBeVisible();
-    await button("Custom time").click();
+    await button("Set exact time").click();
     const hours = page.locator(".custom-hours input");
     await hours.first().fill("10:40");
     await expect(page.getByText(/Time unavailable/)).toBeVisible();
@@ -766,7 +805,7 @@ async function main() {
     await expect(page.locator(".custom-quote")).toContainText("Rs 2,250");
     const exact = page.locator(".custom-booking");
     await exact.getByLabel("Change price").check();
-    await exact.getByLabel("Final price (PKR)").fill("2000");
+    await exact.getByLabel("Final price (Rs)").fill("2000");
     await expect(exact.locator("[name=amount]")).toHaveValue("450");
     await exact.locator("[name=name]").fill("Custom guest");
     await exact.locator("[name=phone]").fill("03001234567");
@@ -782,22 +821,22 @@ async function main() {
     );
     await button("Previous day").click();
     await page.locator("[name=search]").fill("no row expected");
-    await button("Apply").click();
+    await button("Show results").click();
     await button("Clear filters").click();
     await expect(page.locator("[name=search]")).toHaveValue("");
     await button("Reports").click();
-    await expect(page.getByText("Gross received")).toBeVisible();
+    await expect(page.getByText("Total received")).toBeVisible();
     await expect(page.locator(".report-grid article").first()).toContainText(
-      "Net collected",
+      "Net after deductions",
     );
     await expect(page.locator(".receipt-row").first()).toBeVisible();
     await expect(page.locator(".payment-chart .gross").first()).toBeVisible();
     await width();
     await button("Settings").click();
     await expect(button("Opening hours")).toBeVisible();
-    await button("Payments").click();
+    await button("Payment accounts").click();
     await expect(page.locator("[name=title0]")).toBeVisible();
-    await button("Pricing").click();
+    await button("Prices").click();
     await expect(page.locator("[name=base]")).toHaveValue("1500");
     await button("Opening hours").click();
     await button("+ Break").click();

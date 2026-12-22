@@ -25,7 +25,7 @@ export function Home({ p, date, initial }: VisitorProps) {
   const action = p?.enabled ? (
     <BookLink
       date={selected === date ? undefined : selected}
-      label={t("Check available slots", "دستیاب اوقات دیکھیں")}
+      label={t("See available times", "دستیاب اوقات دیکھیں")}
     />
   ) : p?.contact ? (
     <Help contact={p.contact} />

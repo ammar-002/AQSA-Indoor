@@ -39,7 +39,7 @@ function Copy({
       {copied === value
         ? t("Copied ✓", "کاپی ہو گیا ✓")
         : privateLink
-          ? t("Copy private link", "نجی لنک کاپی کریں")
+          ? t("Copy booking link", "بکنگ لنک کاپی کریں")
           : t("Copy", "کاپی کریں")}
     </button>
   );
@@ -104,12 +104,12 @@ export function Tracking({ secret }: { secret: string }) {
       "رسید موصول ہو گئی۔ عملہ تصدیق کرے گا۔ اسی صفحے پر نتیجہ دیکھیں، دوبارہ رقم نہ بھیجیں۔",
     ),
     confirmed: t(
-      "Your slot is booked. Show this reference and pay any remaining balance when you arrive.",
-      "بکنگ ہو گئی۔ پہنچنے پر یہ حوالہ دکھائیں اور بقایا ادا کریں۔",
+      "Show your booking ID when you arrive and pay any amount left.",
+      "پہنچنے پر بکنگ نمبر دکھائیں اور باقی رقم ادا کریں۔",
     ),
     expired: t(
-      "The hold has ended. If you paid, contact staff before booking again.",
-      "وقت ختم ہو گیا۔ اگر رقم بھیج دی ہے تو دوبارہ بکنگ سے پہلے عملے سے رابطہ کریں۔",
+      "Your time is no longer reserved. If you paid, contact staff before booking again.",
+      "وقت کی بکنگ ختم ہو گئی۔ رقم بھیج چکے ہیں تو دوبارہ بکنگ سے پہلے عملے سے رابطہ کریں۔",
     ),
     rejected: t(
       "Contact staff if you have already paid.",
@@ -145,11 +145,11 @@ export function Tracking({ secret }: { secret: string }) {
       {b.reason && <p className="warn">{b.reason}</p>}
       <div className="private-link">
         <div>
-          <strong>{t("Save your booking link", "بکنگ لنک محفوظ کریں")}</strong>
+          <strong>{t("Keep your booking link", "اپنا بکنگ لنک رکھیں")}</strong>
           <small>
             {t(
-              "Return here with this link. Keep it private.",
-              "اسی لنک سے واپس آئیں۔ اسے نجی رکھیں۔",
+              "Use this link to check your booking. Keep it private.",
+              "بکنگ چیک کرنے کے لیے یہ لنک استعمال کریں۔ اسے کسی سے شیئر نہ کریں۔",
             )}
           </small>
         </div>
@@ -161,7 +161,7 @@ export function Tracking({ secret }: { secret: string }) {
             <article className="transfer">
               <div className="row">
                 <h2>
-                  {t("Transfer", "ادائیگی")} {cash(b.advance)}
+                  {t("Amount to send", "بھیجنے کی رقم")} {cash(b.advance)}
                 </h2>
                 <bdi className="timer" role="timer">
                   {Math.floor(seconds / 60)}:
@@ -169,7 +169,7 @@ export function Tracking({ secret }: { secret: string }) {
                 </bdi>
               </div>
               <p>
-                {t("Upload by", "رسید بھیجنے کا آخری وقت")}{" "}
+                {t("Send receipt by", "رسید بھیجنے کا آخری وقت")}{" "}
                 <bdi>
                   {dateOf(b.deadline)} · {clock(b.deadline)}
                 </bdi>{" "}
@@ -245,7 +245,7 @@ export function Tracking({ secret }: { secret: string }) {
                 <Button primary disabled={busy}>
                   {busy
                     ? t("Uploading…", "اپ لوڈ جاری ہے…")
-                    : t("Submit proof", "ثبوت جمع کریں")}
+                    : t("Send receipt", "رسید بھیجیں")}
                 </Button>
               </form>
             </article>

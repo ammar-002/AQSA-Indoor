@@ -49,7 +49,7 @@ export function Money({
   const { t } = useText();
   return (
     <label>
-      {label || t("Received (PKR)", "وصول شدہ رقم")}
+      {label || t("Amount received (Rs)", "وصول شدہ رقم (روپے)")}
       <input
         name={name}
         type="number"
@@ -72,11 +72,11 @@ export function Methods({
   const { t } = useText();
   return (
     <label>
-      {t("Method", "طریقہ")}
+      {t("Payment method", "ادائیگی کا طریقہ")}
       <select name="method">
         {filter && <option value="">{t("All", "تمام")}</option>}
-        {cash && <option>Cash</option>}
-        <option>Bank</option>
+        {cash && <option value="Cash">{t("Cash", "نقد")}</option>}
+        <option value="Bank">{t("Bank transfer", "بینک ٹرانسفر")}</option>
         <option>JazzCash</option>
         <option>Easypaisa</option>
       </select>
@@ -93,8 +93,8 @@ export function Reason({ optional = false }: { optional?: boolean }) {
     <label>
       {optional
         ? t(
-            "Advance waiver reason, if applicable",
-            "رعایت کی وجہ، اگر ضروری ہو",
+            "Why is the advance lower? (if applicable)",
+            "کم پیشگی رقم لینے کی وجہ لکھیں",
           )
         : t("Reason", "وجہ")}
       <input name="reason" required={!optional} maxLength={180} />

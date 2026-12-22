@@ -10,7 +10,7 @@ For this single venue, booking and payment writes share a MySQL row lock. Approv
 
 ### Custom booking times
 
-Owners can open Calendar → Add booking or block time → Custom time. Choose the start and end in Karachi time. An earlier end means the next day. The initial end is one configured slot later. Rates apply per configured slot and are prorated by the minute, rounding the total once to the nearest paisa. Changing the price requires a reason. Confirm the amount received and save. Saving checks the time and quote again under the venue lock.
+Owners can open Calendar → Add booking or block time → Set exact time. Choose the start and end in Karachi time. An earlier end means the next day. The initial end is one configured slot later. Rates apply per configured slot and are prorated by the minute, rounding the total once to the nearest paisa. Changing the price requires a reason. Confirm the amount received and save. Saving checks the time and quote again under the venue lock.
 
 Staff and visitors keep fixed slots. A 05:40–06:40 booking blocks both overlapping hourly slots. An owner can book another exact time starting at 06:40 if the venue is open. Breaks, closed dates and active holds still apply.
 
@@ -20,7 +20,7 @@ Shared colors, typography and controls live in app/style.css. The app serves DM 
 
 ## Custom time requests
 
-Visitors can select Request custom time on the homepage or date picker. The request opens a draft addressed to the venue's configured WhatsApp contact. The visitor sends it manually. It includes the date and both times in Pakistan time, including the next date for overnight requests. No reservation, payment or database record is created. The owner checks availability and books through Calendar → Custom time.
+Visitors can select Request another time on the homepage or date picker. The request opens a draft addressed to the venue's configured WhatsApp contact. The visitor sends it manually. It includes the date and both times in Pakistan time, including the next date for overnight requests. No reservation, payment or database record is created. The owner checks availability and books through Calendar → Set exact time.
 
 ## Homepage
 
@@ -48,7 +48,7 @@ On **Today**, choose a payment or booking count to filter the list. Select a boo
 
 Use the sun or moon in the header to switch themes. A preference cookie keeps the choice across guest and admin pages for a year. Dark is the default. The homepage uses the first approved venue photo, with a generated indoor cricket, football and futsal scene in WebP format as the fallback.
 
-Owners can follow the setup notice on **Today** or open **Settings**. Choose **Opening hours → + Add opening hours**, pick the days and enter times or select **24 hours**. Use **Break** for downtime. In **Pricing**, set the base price and add **Special rate** for exceptions. The Saturday and Sunday option excludes Friday. Prices alone do not create slots.
+Owners can follow the setup notice on **Today** or open **Settings**. Choose **Opening hours → + Add opening hours**, pick the days and enter times or select **24 hours**. Use **Break** for downtime. In **Prices**, set the base price and add **Special price** for exceptions. The Saturday and Sunday option excludes Friday. Prices alone do not create slots.
 
 The highlighted section and status bar show what you are editing. **Save settings** stays at the top and activates when you edit. It publishes all pending venue changes together and shows a confirmation time after the server responds. **Preview** is optional and checks a date without publishing. Use it to check for affected bookings before closing dates. If confirmation fails, keep the form open and retry. Staff access changes are separate. Drafts stay in the open page and are lost if you confirm leaving or your session expires.
 
@@ -86,7 +86,7 @@ Open [Staff](http://localhost:3000/admin). In Settings enter real opening rules,
 - Today lists payment reviews and arrivals. Add a booking or block a time there. A manager can record a walk-in with the required advance. Only an owner can waive it with a reason.
 - Check the actual bank or wallet transaction before approval. An uploaded image alone never creates revenue. A rejected proof releases the time. Correction starts a fresh timer.
 - Verify customer identity before replacing a tracking link. The old link becomes invalid. Review the WhatsApp draft and tap Send yourself.
-- Calendar supports weekly groups. Preview all dates, exclude conflicts explicitly and confirm the total. For extensions, start after the last reserved date. Revising future dates replaces unpaid future visits. Resolve affected payments before replacing a paid schedule. Monthly receipts allocate oldest first within the local start month.
+- Open **Calendar → Regular bookings** for a customer who plays on the same days each week. Set the start and end dates, weekdays, start time, duration and payment schedule. Use **Check dates & prices** to review each date. Skip unavailable dates or change the time before choosing **Book these dates**. Monthly billing lets staff record one payment for several visits. It never charges customers automatically. For extensions, start after the last reserved date. Revising future dates replaces unpaid future visits. Resolve affected payments before replacing a paid schedule. Monthly receipts allocate oldest first within the local start month.
 - Reports separate receipt dates from play dates. Method filters apply to receipts. Negative entries include refunds and corrections. Reversals create linked entries. Resolve cancellation credits manually.
 - Owner controls staff access, reports, refunds, reversals and settings. Disable a login to invalidate its sessions. Use separate individual accounts.
 - Install from the browser menu on Android or Share → Add to Home Screen on iOS over HTTPS. The installed start page is Today. Offline writes are disabled. Only icons and the reconnect page are cached by the service worker.

@@ -14,7 +14,7 @@ export function CustomRequest(props: RequestProps) {
   const { t } = useText();
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  const title = t("Request custom time", "اپنی پسند کا وقت مانگیں");
+  const title = t("Request another time", "اپنی پسند کا وقت مانگیں");
   return (
     <>
       <button
@@ -111,8 +111,8 @@ function RequestDetails({ venue, today, selected }: RequestProps) {
       {!valid ? (
         <p role="alert">
           {t(
-            "Choose a date in the booking window.",
-            "دستیاب تاریخوں میں سے چنیں۔",
+            "Choose a date within the available range.",
+            "دستیاب تاریخوں میں سے کوئی تاریخ چنیں۔",
           )}
         </p>
       ) : past ? (
@@ -140,8 +140,8 @@ function RequestDetails({ venue, today, selected }: RequestProps) {
       )}
       <small>
         {t(
-          "Your request does not hold a slot.",
-          "درخواست سے وقت محفوظ نہیں ہوتا۔",
+          "Your time is only booked once staff confirm.",
+          "عملے کی تصدیق کے بعد ہی وقت بک ہوگا۔",
         )}
       </small>
     </>

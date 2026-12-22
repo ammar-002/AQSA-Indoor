@@ -26,7 +26,7 @@ export function AccountSecurity({
           if (canLeave()) dialog.current?.showModal();
         }}
       >
-        {t("Password", "پاس ورڈ")}
+        {t("Change password", "پاس ورڈ بدلیں")}
       </button>
       <dialog
         ref={dialog}

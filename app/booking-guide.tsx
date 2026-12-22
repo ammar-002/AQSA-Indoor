@@ -56,8 +56,8 @@ export function BookingGuide() {
       Art: Calendar,
       title: t("Pick a time", "وقت چنیں"),
       text: t(
-        "Choose a date and one or more consecutive slots.",
-        "تاریخ اور ایک یا زیادہ مسلسل سلاٹ چنیں۔",
+        "Choose a date and time. Add the next slot to play longer.",
+        "تاریخ اور وقت چنیں۔ زیادہ دیر کھیلنے کے لیے اگلا سلاٹ بھی چنیں۔",
       ),
     },
     {
@@ -78,10 +78,10 @@ export function BookingGuide() {
     },
     {
       Art: Confirmation,
-      title: t("Check confirmation", "تصدیق دیکھیں"),
+      title: t("Check your booking", "بکنگ چیک کریں"),
       text: t(
-        "Open your private link to see when staff confirm your booking.",
-        "بکنگ کی تصدیق دیکھنے کے لیے اپنا نجی لنک کھولیں۔",
+        "Use your booking link to check if your time is confirmed.",
+        "تصدیق دیکھنے کے لیے اپنا بکنگ لنک کھولیں۔",
       ),
     },
   ];

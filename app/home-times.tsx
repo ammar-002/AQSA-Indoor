@@ -31,7 +31,7 @@ export function HomeTimes({ p, date, initial, selected, pick }: Props) {
     <section id="slots" className="home-times" aria-labelledby="slot-title">
       <div className="schedule-heading">
         <div>
-          <h2 id="slot-title">{t("Slots & rates", "اوقات اور قیمتیں")}</h2>
+          <h2 id="slot-title">{t("Times & prices", "اوقات اور قیمتیں")}</h2>
           <p>
             {p.length} {t("min per slot", "منٹ فی سلاٹ")} ·{" "}
             {p.percent ? p.advance + "%" : cash(p.advance)}{" "}
@@ -51,9 +51,9 @@ export function HomeTimes({ p, date, initial, selected, pick }: Props) {
       <div className="schedule-results">
         <div className="opening-line">
           <strong>{dayLabel(selected, lang)}</strong>
-          <span>{t("PKT", "پاکستانی وقت")}</span>
+          <span>{t("Pakistan time", "پاکستانی وقت")}</span>
           <a href={"/book?date=" + selected}>
-            {t("All slots", "تمام سلاٹ")}{" "}
+            {t("All times", "تمام اوقات")}{" "}
             <span className="forward" aria-hidden>
               →
             </span>
@@ -77,7 +77,7 @@ export function HomeTimes({ p, date, initial, selected, pick }: Props) {
             <div className="full-day">
               <strong>
                 {t(
-                  "No free slots on this date",
+                  "No times available on this date",
                   "اس تاریخ پر کوئی وقت خالی نہیں",
                 )}
               </strong>
@@ -115,10 +115,7 @@ function HomeSlots({ free, selected }: { free: Slot[]; selected: string }) {
       {free.length > 4 && (
         <fieldset className="time-bands">
           <legend className="sr-only">
-            {t(
-              "Filter free slots by start time",
-              "دستیاب سلاٹ دیکھنے کے لیے وقت چنیں",
-            )}
+            {t("Show times by part of day", "دن کے حصے کے مطابق وقت دیکھیں")}
           </legend>
           {bands.map((band, i) => (
             <button

@@ -63,10 +63,10 @@ export function Overview({
     (s) => s.state === "available" && dateOf(s.start) === date,
   );
   const cards = [
-    ["review", t("Payment reviews", "ادائیگی کی جانچ"), summary.reviews],
-    ["confirmed", t("Confirmed today", "آج کی بکنگ"), summary.confirmed],
-    ["due", t("Unpaid visits", "بقایا بکنگ"), summary.due],
-    ["calendar", t("Free slots", "دستیاب اوقات"), free.length],
+    ["review", t("Payments to check", "ادائیگیاں چیک کریں"), summary.reviews],
+    ["confirmed", t("Confirmed bookings", "آج کی پکی بکنگ"), summary.confirmed],
+    ["due", t("Payments due", "باقی ادائیگیاں"), summary.due],
+    ["calendar", t("Available slots", "دستیاب اوقات"), free.length],
   ] as const;
   const next = summary.next;
   return (
@@ -96,7 +96,7 @@ export function Overview({
       {data.plan && (next || free.length > 0) && (
         <div className="arrival">
           <div>
-            <small>{t("Next arrival", "اگلی آمد")}</small>
+            <small>{t("Next customer", "اگلا گاہک")}</small>
             <strong>
               {next ? (
                 <>
@@ -109,13 +109,13 @@ export function Overview({
           </div>
           {next && (
             <div>
-              <small>{t("Due at arrival", "بقایا")}</small>
+              <small>{t("Due on arrival", "آمد پر بقایا")}</small>
               <strong>{cash(next.due)}</strong>
             </div>
           )}
           {free.length > 0 && (
             <div>
-              <small>{t("Next free slot", "اگلا دستیاب وقت")}</small>
+              <small>{t("Next available time", "اگلا دستیاب وقت")}</small>
               <strong dir="ltr">{clock(free[0].start)}</strong>
             </div>
           )}

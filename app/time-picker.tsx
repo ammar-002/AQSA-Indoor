@@ -29,7 +29,7 @@ export function DatePicker({
     <div
       className="date-options"
       role="group"
-      aria-label={t("Play date", "کھیل کی تاریخ")}
+      aria-label={t("Booking date", "بکنگ کی تاریخ")}
     >
       {Array.from({ length: Math.min(days, expanded ? 6 : 2) }, (_, i) => {
         const d = shift(today, i);
@@ -167,7 +167,10 @@ export function DaySchedule({
       <div className="time-legend">
         <span>
           {chosen.length
-            ? t("Add adjacent slots", "ساتھ کا وقت شامل کریں")
+            ? t(
+                "Add the next time to play longer",
+                "مزید وقت کے لیے اگلا سلاٹ چنیں",
+              )
             : t("Start times", "شروع کے اوقات")}
         </span>
         {rate !== undefined && (

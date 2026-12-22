@@ -54,8 +54,8 @@ export function BookingCosts(props: CostsProps) {
           <dt>
             {split && <i aria-hidden className="part-key" />}
             {mode === "quote"
-              ? t("Advance to pay", "پیشگی رقم")
-              : t("Verified", "تصدیق شدہ")}
+              ? t("Advance payment", "پیشگی رقم")
+              : t("Amount paid", "ادا شدہ رقم")}
           </dt>
           <dd>{cash(amount)}</dd>
         </div>
@@ -64,7 +64,7 @@ export function BookingCosts(props: CostsProps) {
             <dt>
               {split && <i aria-hidden className="part-key rest" />}
               {mode === "quote"
-                ? t("Balance after approval", "تصدیق کے بعد بقایا")
+                ? t("Due on arrival", "آمد پر بقایا")
                 : t("Due on arrival", "آمد پر بقایا")}
             </dt>
             <dd>{cash(Math.max(0, total - amount))}</dd>
@@ -162,7 +162,7 @@ export function BookLink({ date, label }: { date?: string; label?: string }) {
         {label ??
           (date
             ? t("See times for ", "اوقات دیکھیں ") + dayLabel(date, lang)
-            : t("Check available slots", "دستیاب اوقات دیکھیں"))}{" "}
+            : t("See available times", "دستیاب اوقات دیکھیں"))}{" "}
         <span aria-hidden="true" className="forward">
           →
         </span>
