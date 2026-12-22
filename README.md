@@ -22,6 +22,10 @@ Shared colors, typography and controls live in app/style.css. The app serves DM 
 
 Visitors can select Request custom time on the homepage or date picker. The request opens a draft addressed to the venue's configured WhatsApp contact. The visitor sends it manually. It includes the date and both times in Pakistan time, including the next date for overnight requests. No reservation, payment or database record is created. The owner checks availability and books through Calendar → Custom time.
 
+## Homepage
+
+The homepage uses the same live availability and Pakistan booking window as the calendar. Visitors can pick a date, open any of the first four free slots with the time selected or see the full day. The selected date carries through to custom WhatsApp requests. The homepage layout is in app/home.css and the date controls are in app/home-times.tsx.
+
 ## Visitor booking
 
 The homepage shows upcoming times and a guide. A visitor can pick consecutive slots, review the total and advance, then enter contact details. **Edit time** keeps the contact fields while the page stays open. **Reserve and pay** creates a temporary hold. The customer transfers the advance manually and uploads proof. Staff verify it before a booking is confirmed.

@@ -107,14 +107,15 @@ export function BookingClosed({ contact }: { contact?: string }) {
   );
 }
 
-export function BookLink({ date }: { date?: string }) {
+export function BookLink({ date, label }: { date?: string; label?: string }) {
   const { t, lang } = useText();
   return (
     <Button asChild primary>
       <a className="cta" href={date ? "/book?date=" + date : "/book"}>
-        {date
-          ? t("See times for ", "اوقات دیکھیں ") + dayLabel(date, lang)
-          : t("Check available slots", "دستیاب اوقات دیکھیں")}{" "}
+        {label ??
+          (date
+            ? t("See times for ", "اوقات دیکھیں ") + dayLabel(date, lang)
+            : t("Check available slots", "دستیاب اوقات دیکھیں"))}{" "}
         <span aria-hidden="true" className="forward">
           →
         </span>

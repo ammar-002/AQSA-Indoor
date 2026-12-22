@@ -9,6 +9,7 @@ import {
   type ButtonHTMLAttributes,
 } from "react";
 import { Slot as RadixSlot } from "@radix-ui/react-slot";
+import { usePathname } from "next/navigation";
 import { cva } from "class-variance-authority";
 import { dateOf, day, type Slot } from "@/lib/calendar";
 const Context = createContext({ ur: false, online: true });
@@ -96,6 +97,7 @@ export function Shell({
   children: ReactNode;
   initial: string;
 }) {
+  const home = usePathname() === "/";
   const [ur, set] = useState(initial === "ur"),
     [online, connect] = useState(true);
   useEffect(() => {
@@ -121,6 +123,16 @@ export function Shell({
           </svg>
           {ur ? "اقصیٰ انڈور گیمز" : "Aqsa Indoor Games"}
         </a>
+        {home && (
+          <nav
+            className="home-nav"
+            aria-label={ur ? "صفحے کے حصے" : "On this page"}
+          >
+            <a href="#slots">{ur ? "اوقات اور قیمتیں" : "Slots & rates"}</a>
+            <a href="#guide">{ur ? "بکنگ کا طریقہ" : "How to book"}</a>
+            <a href="#visit">{ur ? "رابطہ" : "Visit us"}</a>
+          </nav>
+        )}
         <ThemeSwitch initial={theme} />
         <button
           onClick={() => {

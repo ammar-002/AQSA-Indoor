@@ -1,17 +1,15 @@
 "use client";
 import { useState, useEffect } from "react";
-import { ErrorText, useText, useLive, cash, clock, wa } from "./ui";
+import { useText, wa } from "./ui";
 import { type VisitorProps, BookLink, Help } from "./visitor";
-import { dateOf } from "@/lib/calendar";
+import { HomeTimes } from "./home-times";
 import "./visitor.css";
-import { CustomRequest } from "./custom-request";
+import "@fontsource/barlow-condensed/latin-700.css";
+import "./home.css";
 const indoorHero = "/indoor-sports.webp";
 export function Home({ p, date, initial }: VisitorProps) {
   const { t, lang } = useText();
-  const { data, error, reload } = useLive(
-    "availability?next=1&date=" + date,
-    initial,
-  );
+  const [selected, pick] = useState(date);
   const [pastHero, setPastHero] = useState(false);
   useEffect(() => {
     const hero = document.querySelector(".hero");
@@ -22,10 +20,6 @@ export function Home({ p, date, initial }: VisitorProps) {
     observer.observe(hero);
     return () => observer.disconnect();
   }, []);
-  const next = data?.slots
-    .filter((s) => s.state === "available" && dateOf(s.start) === date)
-    .slice(0, 4);
-
   const steps = [
     [
       t("Pick a time", "وقت چنیں"),
@@ -57,13 +51,16 @@ export function Home({ p, date, initial }: VisitorProps) {
     ],
   ];
   const action = p?.enabled ? (
-    <BookLink />
+    <BookLink
+      date={selected === date ? undefined : selected}
+      label={t("Check available slots", "دستیاب اوقات دیکھیں")}
+    />
   ) : p?.contact ? (
     <Help contact={p.contact} />
   ) : null;
   return (
     <div className="landing">
-      <section className="hero">
+      <section className="hero" id={p?.enabled ? undefined : "slots"}>
         <img
           alt=""
           fetchPriority="high"
@@ -84,20 +81,24 @@ export function Home({ p, date, initial }: VisitorProps) {
               ? t("Book an indoor slot", "انڈور سلاٹ بک کریں")
               : t("Aqsa Indoor Games", "اقصیٰ انڈور گیمز")}
           </h1>
-          {p?.enabled ? (
-            <dl className="venue-terms">
-              <div>
-                <dt>{t("Slot duration", "دورانیہ")}</dt>
-                <dd>
-                  {p.length} {t("minutes", "منٹ")}
-                </dd>
-              </div>
-              <div>
-                <dt>{t("Advance", "پیشگی")}</dt>
-                <dd>{p.percent ? p.advance + "%" : cash(p.advance)}</dd>
-              </div>
-            </dl>
-          ) : (
+          {p?.address && (
+            <a href="#visit" className="hero-location">
+              <svg
+                aria-hidden
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                fill="none"
+              >
+                <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1116 0Z" />
+                <circle cx="12" cy="10" r="2.7" />
+              </svg>
+              <span>{p.address[lang]}</span>
+            </a>
+          )}
+          {!p?.enabled && (
             <p>
               {t(
                 "Online booking is currently closed.",
@@ -105,115 +106,85 @@ export function Home({ p, date, initial }: VisitorProps) {
               )}
             </p>
           )}
-          <div className="hero-actions">
-            {action}
-            {p?.enabled && (
-              <CustomRequest venue={p} today={date} selected={date} />
-            )}
-          </div>
+          <div className="hero-actions">{action}</div>
         </div>
       </section>
-      {p?.enabled ? (
-        <section className="upcoming">
-          <div className="row">
-            <h2>{t("Play today", "آج کھیلیں")}</h2>
-            <a className="accent" href="/book">
-              {t("All dates", "تمام تاریخیں")}{" "}
-              <span className="forward">→</span>
-            </a>
-          </div>
-          {error ? (
-            <div className="row">
-              <ErrorText error={error} />
-              <button onClick={reload}>
-                {t("Try again", "دوبارہ کوشش کریں")}
-              </button>
-            </div>
-          ) : next?.length ? (
-            <div className="time-links">
-              {next.map((s) => (
-                <a key={s.start} href={"/book?start=" + s.start}>
-                  <strong dir="ltr">{clock(s.start)}</strong>
-                  <span>{cash(s.price)}</span>
-                  <span className="forward" aria-hidden="true">
-                    →
-                  </span>
-                </a>
+      <div className="home-content">
+        {p?.enabled && (
+          <HomeTimes
+            p={p}
+            date={date}
+            initial={initial}
+            selected={selected}
+            pick={pick}
+          />
+        )}
+        <div className="home-info">
+          <section className="guide" id="guide">
+            <h2>{t("How to book", "بکنگ کا طریقہ")}</h2>
+            <ol>
+              {steps.map(([title, description], i) => (
+                <li key={title}>
+                  <span aria-hidden>{i + 1}</span>
+                  <div>
+                    <h3>{title}</h3>
+                    <p>{description}</p>
+                  </div>
+                </li>
               ))}
-            </div>
-          ) : (
-            <div className="panel closed-note">
-              <strong>
-                {t("No more slots today", "آج کوئی وقت دستیاب نہیں")}
-              </strong>
-              {data?.next ? (
-                <BookLink date={data.next} />
-              ) : (
-                <Help contact={p.contact} />
-              )}
-            </div>
-          )}
-        </section>
-      ) : null}
-      <section className="guide">
-        <h2>{t("How to book", "بکنگ کا طریقہ")}</h2>
-        <ol>
-          {steps.map(([title, description], i) => (
-            <li key={title}>
-              <span>0{i + 1}</span>
+            </ol>
+          </section>
+          {p && (
+            <section className="venue-info" id="visit">
               <div>
-                <h3>{title}</h3>
-                <p>{description}</p>
+                <h2>{t("Visit us", "رابطہ")}</h2>
+                {p.address && <address>{p.address[lang]}</address>}
+                {p.hours && <p>{p.hours[lang]}</p>}
+                {p.facilities && <p>{p.facilities[lang]}</p>}
               </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-      {p && (
-        <>
-          {p.gallery.length > 1 && (
-            <div className="strip gallery">
-              {p.gallery.slice(1).map((url, i) => (
-                <img
-                  key={i}
-                  loading="lazy"
-                  src={url}
-                  alt={t("Indoor venue", "انڈور کی تصویر")}
-                />
-              ))}
-            </div>
-          )}
-          <article className="venue-info">
-            <div>
-              <h2>{t("Visit us", "رابطہ")}</h2>
-              {p.address && <p>{p.address[lang]}</p>}
-              {p.hours && <p>{p.hours[lang]}</p>}
-              {p.facilities && <p>{p.facilities[lang]}</p>}
-            </div>
-            <div className="row">
-              {p.map && (
+              <div className="row">
+                {p.map && (
+                  <a
+                    className="cta"
+                    href={p.map}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("Directions", "راستہ")}
+                  </a>
+                )}
                 <a
                   className="cta"
-                  href={p.map}
                   target="_blank"
                   rel="noopener noreferrer"
+                  href={wa(p.contact, "")}
                 >
-                  {t("Directions", "راستہ")}
+                  WhatsApp ↗
                 </a>
-              )}
-              <a
-                className="cta"
-                target="_blank"
-                rel="noopener noreferrer"
-                href={wa(p.contact, "")}
-              >
-                WhatsApp ↗
-              </a>
-            </div>
-          </article>
-        </>
-      )}
-      <footer className={pastHero && p?.enabled ? "stickybar row" : "row"}>
+              </div>
+            </section>
+          )}
+        </div>
+        {p && p.gallery.length > 1 && (
+          <div className="strip gallery">
+            {p.gallery.slice(1).map((url, i) => (
+              <img
+                key={i}
+                loading="lazy"
+                src={url}
+                alt={t("Indoor venue", "انڈور کی تصویر")}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+      <footer
+        id={p ? undefined : "visit"}
+        className={pastHero && p?.enabled ? "stickybar row" : "row"}
+      >
+        <small>
+          © {date.slice(0, 4)} {t("Aqsa Indoor Games", "اقصیٰ انڈور گیمز")}
+        </small>
         <a href="/admin">{t("Staff", "عملہ")}</a>
         {pastHero && p?.enabled && action}
       </footer>

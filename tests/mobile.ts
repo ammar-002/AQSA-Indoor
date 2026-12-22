@@ -308,6 +308,53 @@ async function main() {
     await modal.getByLabel("Start time").fill("00:00");
     await expect(modal.getByRole("alert")).toContainText("future");
     await modal.getByRole("button", { name: "Close" }).click();
+    const nextDate = shift(dateOf(Date.now()), 1);
+    const dateSelector = page.getByLabel("Choose date", { exact: true });
+    await page.locator('.home-nav a[href="#slots"]').click();
+    await expect(page.locator("#slots")).toBeInViewport();
+    await button("Tomorrow").click();
+    await expect(dateSelector).toHaveValue(nextDate);
+    const times = page.locator(".home-slots a");
+    await expect(times).toHaveCount(4);
+    await expect(times.first()).toContainText("Rs 1,500");
+    await expect(page.locator(".hero-actions a")).toHaveAttribute(
+      "href",
+      "/book?date=" + nextDate,
+    );
+    await expect(page.locator(".opening-line a")).toHaveAttribute(
+      "href",
+      "/book?date=" + nextDate,
+    );
+    await requestTime.click();
+    await expect(modal.locator("input[type=date]")).toHaveValue(nextDate);
+    await page.keyboard.press("Escape");
+    const unavailable = shift(nextDate, 1),
+      following = shift(unavailable, 1);
+    await page.route(
+      "**/api/availability?next=1&date=" + unavailable,
+      (route) => route.fulfill({ json: { slots: [], next: following } }),
+      { times: 1 },
+    );
+    await dateSelector.fill(unavailable);
+    await expect(times).toHaveCount(0);
+    await page.route(
+      "**/api/availability?next=1&date=" + following,
+      (route) => route.fulfill({ status: 429, json: { error: "slow" } }),
+      { times: 1 },
+    );
+    await page.getByRole("button", { name: /Next available/ }).click();
+    await expect(dateSelector).toHaveValue(following);
+    await button("Try again").click();
+    await expect(times.first()).toBeVisible();
+    await times.first().click();
+    await expect(page.locator(".day-picker input[type=date]")).toHaveValue(
+      following,
+    );
+    await expect(page.locator("button.slot[aria-pressed=true]")).toHaveCount(1);
+    await expect(button("Continue")).toBeVisible();
+    await page.goto("/");
+    await button("Today").click();
+    await expect(dateSelector).toHaveValue(dateOf(Date.now()));
     const hero = page.locator(".hero img");
     await expect(hero).toHaveAttribute("src", "/indoor-sports.webp");
     await expect(page.locator(".hero h1")).toHaveText("Book an indoor slot");
@@ -341,7 +388,7 @@ async function main() {
     await expect(root).toHaveAttribute("data-theme", "light");
     await width();
     await page.setViewportSize({ width: 320, height: 780 });
-    await expect(page.locator("header a")).toHaveText("اقصیٰ انڈور گیمز");
+    await expect(page.locator("header > a")).toHaveText("اقصیٰ انڈور گیمز");
     await expect(page.locator(".sport-tag")).toHaveText(
       "کرکٹ · فٹ بال · فٹسال",
     );

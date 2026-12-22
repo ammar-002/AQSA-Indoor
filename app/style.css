@@ -60,7 +60,7 @@ header {
   border-bottom: 1px solid var(--line);
   margin-bottom: 24px;
 }
-header a {
+header > a {
   margin-inline-end: auto;
   flex: 1;
   font-size: 18px;
@@ -70,7 +70,7 @@ header a {
   gap: 10px;
   align-items: center;
 }
-header a svg {
+header > a svg {
   flex-shrink: 0;
   width: 35px;
 }
@@ -86,7 +86,7 @@ header button {
     padding: 14px 0;
     margin-bottom: 18px;
   }
-  header a {
+  header > a {
     font-size: 14px;
     line-height: 1.35;
     gap: 6px;
