@@ -378,6 +378,8 @@ async function main() {
     );
     await expect(page.locator("button.slot[aria-pressed=true]")).toHaveCount(1);
     await expect(button("Continue")).toBeVisible();
+    await button("Continue").click();
+    await expect(page.locator(".payment-split")).toBeVisible();
     await page.goto("/");
     await button("Today").click();
     await expect(dateSelector).toHaveValue(dateOf(Date.now()));
@@ -496,6 +498,15 @@ async function main() {
     await page.locator("button.slot:enabled").first().click();
     await button("Continue").click();
     await expect(activeStep).toContainText("Details");
+    await expect(page.locator(".quote .payment-split span")).toHaveAttribute(
+      "style",
+      /width:\s*30%/,
+    );
+    await expect(page.locator(".quote dd")).toHaveText([
+      "Rs 1,500",
+      "Rs 450",
+      "Rs 1,050",
+    ]);
     await page.getByText("Cancellation terms").click();
     await expect(page.getByText("Test policy")).toBeVisible();
     await page.getByText("Cancellation terms").click();
@@ -521,6 +532,7 @@ async function main() {
     await page.waitForURL("**/track/*");
     const trackingUrl = page.url();
     await expect(activeStep).toContainText("Payment");
+    await expect(page.locator(".payment-split")).toHaveCount(0);
     await expect(button("Copy private link")).toBeInViewport();
     await context.grantPermissions(["clipboard-write", "clipboard-read"]);
     await button("Copy private link").click();
@@ -594,6 +606,10 @@ async function main() {
       receipt.getByRole("heading", { name: "Confirmed", exact: true }),
     ).toBeVisible();
     await expect(receipt.getByText("Due on arrival")).toBeVisible();
+    await expect(receipt.locator(".payment-split span")).toHaveAttribute(
+      "style",
+      /width:\s*30%/,
+    );
     await expect(receipt.locator("input[type=file]")).toHaveCount(0);
     await receipt.close();
     await button("Calendar").click();

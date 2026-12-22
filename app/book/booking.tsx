@@ -15,6 +15,7 @@ import {
 import {
   type VisitorProps,
   Progress,
+  BookingCosts,
   PlayTime,
   Help,
   BookingClosed,
@@ -44,6 +45,7 @@ export function Book({
       : [],
   );
   const [stale, setStale] = useState(!!start && !chosen.length);
+  const [ready, setReady] = useState(false);
   const [details, setDetails] = useState(false);
   const [reviewed, reviewPrice] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -60,6 +62,7 @@ export function Book({
   const priceChanged = checking && q.total !== reviewed;
 
   useEffect(() => {
+    setReady(true);
     const onBack = () => setDetails(location.hash === "#details");
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
@@ -115,22 +118,12 @@ export function Book({
   const summary = q && (
     <div className="quote">
       <PlayTime start={q.start} end={q.end} />
-      <dl>
-        <div>
-          <dt>
-            {t("Total", "کل")} · {(q.end - q.start) / 60000} {t("min", "منٹ")}
-          </dt>
-          <dd>{cash(q.total)}</dd>
-        </div>
-        <div className="accent">
-          <dt>{t("Advance to pay", "پیشگی رقم")}</dt>
-          <dd>{cash(q.advance)}</dd>
-        </div>
-        <div>
-          <dt>{t("Balance after approval", "تصدیق کے بعد بقایا")}</dt>
-          <dd>{cash(q.total - q.advance)}</dd>
-        </div>
-      </dl>
+      <BookingCosts
+        mode="quote"
+        total={q.total}
+        amount={q.advance}
+        minutes={(q.end - q.start) / 60000}
+      />
     </div>
   );
   return (
@@ -268,7 +261,7 @@ export function Book({
               </small>
             </div>
             <button onClick={() => select([])}>{t("Clear", "صاف کریں")}</button>
-            <Button primary onClick={proceed}>
+            <Button primary disabled={!ready} onClick={proceed}>
               {t("Continue", "آگے بڑھیں")}{" "}
               <span className="forward" aria-hidden="true">
                 →

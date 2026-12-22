@@ -1,6 +1,6 @@
 "use client";
 import type { schedule, venue } from "@/lib/public";
-import { useText, wa, Label, Button, clock } from "./ui";
+import { useText, wa, Label, Button, clock, cash } from "./ui";
 import { dateOf } from "@/lib/calendar";
 
 export type VisitorProps = {
@@ -32,6 +32,53 @@ export function PlayTime({ start, end }: { start: number; end: number }) {
   );
 }
 
+type CostsProps = { total: number; amount: number } & (
+  { mode: "quote"; minutes: number } | { mode: "confirmed" | "pending" }
+);
+export function BookingCosts(props: CostsProps) {
+  const { t } = useText();
+  const { amount, total, mode } = props;
+  const split =
+    mode !== "pending" && total > 0 && amount >= 0 && amount <= total;
+  return (
+    <>
+      <dl className="costs">
+        <div>
+          <dt>
+            {t("Total", "کل")}
+            {mode === "quote" && " · " + props.minutes + " " + t("min", "منٹ")}
+          </dt>
+          <dd>{cash(total)}</dd>
+        </div>
+        <div className={mode === "quote" ? "accent" : undefined}>
+          <dt>
+            {split && <i aria-hidden className="part-key" />}
+            {mode === "quote"
+              ? t("Advance to pay", "پیشگی رقم")
+              : t("Verified", "تصدیق شدہ")}
+          </dt>
+          <dd>{cash(amount)}</dd>
+        </div>
+        {mode !== "pending" && (
+          <div>
+            <dt>
+              {split && <i aria-hidden className="part-key rest" />}
+              {mode === "quote"
+                ? t("Balance after approval", "تصدیق کے بعد بقایا")
+                : t("Due on arrival", "آمد پر بقایا")}
+            </dt>
+            <dd>{cash(Math.max(0, total - amount))}</dd>
+          </div>
+        )}
+      </dl>
+      {split && (
+        <div className="payment-split" aria-hidden="true">
+          <span style={{ width: (100 * amount) / total + "%" }} />
+        </div>
+      )}
+    </>
+  );
+}
 export function Progress({ current }: { current: number }) {
   const { t } = useText();
   const steps = [

@@ -12,7 +12,7 @@ import {
   cash,
   clock,
 } from "../ui";
-import { PlayTime, Progress, Help, BookLink } from "../visitor";
+import { PlayTime, Progress, Help, BookLink, BookingCosts } from "../visitor";
 import "../visitor.css";
 
 function Copy({
@@ -268,22 +268,11 @@ export function Tracking({ secret }: { secret: string }) {
                 <PlayTime start={b.start} end={b.end} />
               </>
             )}
-            <dl className="costs">
-              <div>
-                <dt>{t("Total", "کل")}</dt>
-                <dd>{cash(b.total)}</dd>
-              </div>
-              <div>
-                <dt>{t("Verified", "تصدیق شدہ")}</dt>
-                <dd>{cash(b.paid)}</dd>
-              </div>
-              {status === "confirmed" && (
-                <div>
-                  <dt>{t("Due on arrival", "آمد پر بقایا")}</dt>
-                  <dd>{cash(Math.max(0, b.total - b.paid))}</dd>
-                </div>
-              )}
-            </dl>
+            <BookingCosts
+              mode={status === "confirmed" ? "confirmed" : "pending"}
+              total={b.total}
+              amount={b.paid}
+            />
           </article>
           <Help contact={b.contact} reference={b.ref} />
         </div>

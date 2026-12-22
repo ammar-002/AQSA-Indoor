@@ -278,6 +278,29 @@ html:has(dialog[open]) {
   margin: 6px 0;
   flex-wrap: wrap;
 }
+.checkout .costs:has(+ .payment-split) {
+  border-bottom: none;
+}
+.payment-split {
+  height: 7px;
+  background: var(--edge);
+  margin-bottom: 10px;
+}
+.payment-split span {
+  height: 100%;
+  display: block;
+  background: var(--lime);
+}
+.part-key {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 7px;
+  background: var(--lime);
+}
+.part-key.rest {
+  background: var(--edge);
+}
 .checkout dd {
   font-weight: 700;
 }
