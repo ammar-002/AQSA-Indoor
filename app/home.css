@@ -31,7 +31,6 @@ body:has(.landing) {
   grid-template-columns: 1fr auto 1fr auto;
   gap: 10px;
 }
-.site-header .site-brand,
 .venue-map {
   display: block;
   grid-column: 1 / -1;
@@ -50,6 +49,7 @@ body:has(.landing) {
     height: 180px;
   }
 }
+.site-header .site-brand,
 .venue-footer .site-brand {
   display: inline-flex;
   align-items: center;
