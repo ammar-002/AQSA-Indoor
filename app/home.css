@@ -225,7 +225,6 @@ body:has(.landing) {
   border-bottom: 1px solid var(--line);
 }
 .schedule-heading,
-.home-dates,
 .opening-line,
 .schedule-contact,
 .full-day {
@@ -241,141 +240,6 @@ body:has(.landing) {
 .schedule-heading p {
   margin: 4px 0 0;
   font-size: 15px;
-}
-.home-dates {
-  gap: 0;
-  align-items: stretch;
-}
-.home-dates button,
-.home-dates input {
-  border-radius: 0;
-  padding-inline: 16px;
-  font-size: 15px;
-}
-.home-dates label {
-  margin: 0;
-  display: flex;
-}
-.home-dates button + button,
-.home-dates input {
-  border-inline-start: 0;
-}
-.home-dates button:not([aria-pressed="true"]):hover {
-  background: var(--hint);
-}
-.opening-line {
-  font-size: 14px;
-  gap: 10px;
-  margin: 22px 0 10px;
-}
-.opening-line > span {
-  color: var(--muted);
-}
-.opening-line a {
-  margin-inline-start: auto;
-  font-weight: 650;
-  color: var(--lime);
-  padding-block: 6px;
-}
-.time-bands {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  min-width: 0;
-  gap: 16px;
-  margin-bottom: 12px;
-}
-.time-bands legend {
-  color: var(--muted);
-  font-size: 13px;
-}
-.time-bands button {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-content: center;
-  gap: 6px;
-  padding: 6px 0;
-  text-align: start;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font-weight: 500;
-  font-size: 14px;
-}
-.time-bands button[aria-pressed="true"] {
-  color: var(--lime);
-  font-weight: 700;
-}
-.time-bands button[aria-pressed="true"] span:first-child {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.band-meter {
-  grid-column: 1/-1;
-  background: var(--line);
-  height: 5px;
-}
-.band-meter span {
-  display: block;
-  height: 100%;
-  background: var(--lime);
-}
-.time-bands button:hover:enabled .band-meter span,
-.time-bands button[aria-pressed="true"] .band-meter span {
-  background: light-dark(#955800, var(--ball));
-}
-.slot-caption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-  color: var(--muted);
-  font-size: 13px;
-  min-height: 32px;
-}
-.slot-caption button {
-  min-height: 32px;
-  background: transparent;
-  border: 0;
-  color: var(--lime);
-  padding: 0;
-  font-size: 14px;
-}
-.home-slots {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-block: 1px solid var(--line);
-  background: var(--surface);
-}
-.home-slots li:nth-child(n + 5) {
-  border-block-start: 1px solid var(--line);
-}
-.home-slots li:not(:nth-child(4n + 1)) {
-  border-inline-start: 1px solid var(--line);
-}
-.home-slots a {
-  padding: 14px 18px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 3px 8px;
-}
-.home-slots a:hover {
-  background: var(--hint);
-}
-.home-slots bdi {
-  font-size: 18px;
-  font-weight: 650;
-}
-.home-slots a > span:first-of-type {
-  color: var(--muted);
-  font-size: 14px;
-}
-.home-slots .forward {
-  grid-column: 2;
-  grid-row: 1/3;
-  font-size: 22px;
-  color: var(--lime);
 }
 .full-day {
   border-block: 1px solid var(--line);
@@ -624,63 +488,6 @@ body:has(.landing) {
   .home-times {
     padding: 20px 0 12px;
   }
-  .home-dates {
-    width: 100%;
-  }
-  .home-dates button,
-  .home-dates input {
-    font-size: 14px;
-    padding-inline: 7px;
-  }
-  .home-dates button {
-    flex: 1;
-  }
-  .home-dates label {
-    flex: 1 1 134px;
-  }
-  .home-dates input {
-    padding-inline: 5px;
-  }
-  .opening-line {
-    margin: 10px 0 8px;
-    gap: 6px;
-    font-size: 13px;
-  }
-  .time-bands {
-    gap: 10px;
-  }
-  .time-bands button {
-    grid-template-columns: 1fr;
-    gap: 3px;
-    font-size: 12px;
-  }
-  .time-bands strong {
-    font-size: 16px;
-  }
-  .home-slots {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .home-slots li:nth-child(even) {
-    border-inline-start: 1px solid var(--line);
-  }
-  .home-slots li:nth-child(odd) {
-    border-inline-start: none;
-  }
-  .home-slots li:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
-  }
-  .home-slots a {
-    padding: 10px 12px;
-  }
-  .home-slots bdi {
-    font-size: 16px;
-  }
-  .schedule-contact {
-    gap: 0 6px;
-  }
-  .schedule-contact > span {
-    display: none;
-  }
   .home-info {
     padding-block: 24px;
   }
@@ -771,15 +578,5 @@ body:has(.landing) {
   }
   .booking-dock .cta {
     width: 100%;
-  }
-  .home-dates label {
-    flex-basis: 100%;
-  }
-  .home-dates input {
-    border-inline-start: 1px solid var(--edge);
-    border-top: 0;
-  }
-  .opening-line > span {
-    font-size: 11px;
   }
 }

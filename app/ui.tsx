@@ -394,7 +394,11 @@ export function Slots({
   chosen,
   choose,
   inspect,
+  visible = slots,
+  renderTime,
 }: {
+  visible?: Slot[];
+  renderTime?: (slot: Slot) => React.ReactNode;
   slots: Slot[];
   chosen: number[];
   choose: (a: number[]) => void;
@@ -414,7 +418,7 @@ export function Slots({
           )}
         </p>
       )}
-      {slots.map((s) => {
+      {visible.map((s) => {
         const on = chosen.includes(s.start);
         const adjacent = on
           ? s.start === first || s.start === last
@@ -446,17 +450,30 @@ export function Slots({
                   )
             }
           >
-            <span dir="ltr">
-              {dateOf(s.start) !== dateOf(slots[0].start) &&
-                dateOf(s.start) + " "}
-              {clock(s.start)} –{" "}
-              {dateOf(s.end) !== dateOf(s.start) && dateOf(s.end) + " "}
-              {clock(s.end)}
-            </span>
-            <b className={!on && s.state === "available" ? "accent" : ""}>
-              <Label code={on ? "selected" : s.state} />
-            </b>
-            <span dir="ltr">{s.price ? cash(s.price) : "—"}</span>
+            {renderTime ? (
+              <>
+                {renderTime(s)}
+                <span className="sr-only">
+                  {dateOf(s.start)} –{" "}
+                  {dateOf(s.end) !== dateOf(s.start) && dateOf(s.end) + " "}
+                  {clock(s.end)} <Label code={on ? "selected" : s.state} />
+                </span>
+              </>
+            ) : (
+              <>
+                <span dir="ltr">
+                  {dateOf(s.start) !== dateOf(slots[0].start) &&
+                    dateOf(s.start) + " "}
+                  {clock(s.start)} –{" "}
+                  {dateOf(s.end) !== dateOf(s.start) && dateOf(s.end) + " "}
+                  {clock(s.end)}
+                </span>
+                <b className={!on && s.state === "available" ? "accent" : ""}>
+                  <Label code={on ? "selected" : s.state} />
+                </b>
+                <span dir="ltr">{s.price ? cash(s.price) : "—"}</span>
+              </>
+            )}
           </button>
         );
       })}

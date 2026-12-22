@@ -3,7 +3,6 @@ import { useEffect, useState, useRef } from "react";
 import { dateOf, quote, shift, validDate } from "@/lib/calendar";
 import {
   GuestFields,
-  Slots,
   Button,
   ErrorText,
   useText,
@@ -22,6 +21,7 @@ import {
   dayLabel,
 } from "../visitor";
 import "../visitor.css";
+import { DatePicker, DaySchedule } from "../time-picker";
 import { CustomRequest } from "../custom-request";
 
 export function Book({
@@ -133,54 +133,46 @@ export function Book({
         <h1 ref={heading} tabIndex={-1}>
           {checking
             ? t("Your details", "آپ کی تفصیل")
-            : t("Pick a date & time", "تاریخ اور وقت چنیں")}
+            : t("Choose your time", "تاریخ اور وقت چنیں")}
         </h1>
         {checking ? (
           <button disabled={submit.busy} onClick={edit}>
             {t("Edit time", "وقت بدلیں")}
           </button>
         ) : (
-          <a href="/">{t("Home", "ہوم")}</a>
+          <button
+            className="reload-times"
+            onClick={reload}
+            aria-label={t("Refresh", "تازہ کریں")}
+            title={t("Refresh", "تازہ کریں")}
+          >
+            <svg
+              width="19"
+              height="19"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              viewBox="0 0 24 24"
+              aria-hidden
+            >
+              <path d="M20 10a8.2 8.2 0 1 0 0 5M20 4v6h-6" />
+            </svg>
+          </button>
         )}
       </div>
       <div hidden={checking}>
-        <div className="row day-picker">
-          <label>
-            {t("Play date · Pakistan time", "تاریخ · پاکستانی وقت")}
-            <input
-              type="date"
-              min={date}
-              max={shift(date, p.window - 1)}
-              value={day}
-              onChange={(e) => change(e.target.value)}
-            />
-          </label>
-          <button onClick={reload}>{t("Refresh", "تازہ کریں")}</button>
+        <DatePicker
+          today={date}
+          days={p.window}
+          selected={day}
+          pick={change}
+          expanded
+        />
+        <div className="schedule-tools">
+          <span>
+            {p.length} {t("min", "منٹ")} · {t("PKT", "پاکستانی وقت")}
+          </span>
           <CustomRequest venue={p} today={date} selected={day} />
-        </div>
-        <div className="strip date-strip">
-          {Array.from({ length: Math.min(p.window, 14) }, (_, i) => {
-            const value = shift(date, i);
-            return (
-              <button
-                key={value}
-                aria-pressed={day === value}
-                onClick={() => change(value)}
-              >
-                {i === 0
-                  ? t("Today", "آج")
-                  : i === 1
-                    ? t("Tomorrow", "کل")
-                    : dayLabel(value, lang)}
-              </button>
-            );
-          })}
-        </div>
-        <div className="row day-title">
-          <h2>{dayLabel(day, lang)}</h2>
-          <small>
-            {p.length} {t("min per slot", "منٹ فی سلاٹ")}
-          </small>
         </div>
         <ErrorText error={error} />
         {!error && !data && (
@@ -202,26 +194,12 @@ export function Book({
           </div>
         )}
         {hasTimes && (
-          <>
-            <p>
-              {chosen.length
-                ? t(
-                    "Tap a neighbouring time to extend. A separate time replaces your pick.",
-                    "ساتھ والا وقت منتخب کرنے سے دورانیہ بڑھے گا۔ الگ وقت چننے سے پچھلا انتخاب بدل جائے گا۔",
-                  )
-                : t(
-                    "Tap a free time. You can join consecutive slots.",
-                    "دستیاب وقت چنیں۔ مسلسل سلاٹ اکٹھے بک ہو سکتے ہیں۔",
-                  )}
-            </p>
-            <div className="visitor-slots">
-              <Slots
-                slots={slots}
-                chosen={changed ? [] : chosen}
-                choose={select}
-              />
-            </div>
-          </>
+          <DaySchedule
+            selectedDate={day}
+            slots={slots}
+            chosen={changed ? [] : chosen}
+            choose={select}
+          />
         )}
         {data && !hasTimes && (
           <div className="panel no-times">
@@ -253,7 +231,10 @@ export function Book({
           <div className="selection-bar stickybar">
             <div aria-live="polite">
               <strong dir="ltr">
+                {dateOf(q.start) !== day &&
+                  dayLabel(dateOf(q.start), lang) + " · "}
                 {clock(q.start)} – {clock(q.end)}
+                {dateOf(q.end) !== dateOf(q.start) ? " +1" : ""}
               </strong>
               <small>
                 {t("Total", "کل")} {cash(q.total)} · {t("Advance", "پیشگی")}{" "}

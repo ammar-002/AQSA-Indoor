@@ -24,6 +24,8 @@ Visitors can select Request custom time on the homepage or date picker. The requ
 
 ## Homepage
 
+The homepage preview and booking calendar share date controls, time labels, and period icons in `app/time-picker.tsx`. The calendar groups start times by Pakistan date and six-hour period. A common rate appears once for the day or period. Mixed rates appear beside their times. Selection and checkout still use the complete schedule across period boundaries.
+
 The footer loads a Google Maps preview near the viewport. It uses the coordinates of the original venue link, or the saved English address for other links. When moving the venue, update both the address and Directions link. The link works even when a visitor blocks embedded maps.
 
 The sticky homepage links in `app/site-nav.tsx` use native section anchors and respect reduced motion. The footer in `app/venue-footer.tsx` reads the venue settings. If both address and map are missing, visitors can request directions via WhatsApp.

@@ -388,6 +388,10 @@ async function main() {
     const times = page.locator(".home-slots a");
     await expect(times).toHaveCount(4);
     await expect(times.first()).toContainText("Rs 1,500");
+    await expect(page.locator(".slot-caption strong")).toHaveText(
+      "Rs 1,500 per slot",
+    );
+    await expect(times.locator(".time-price")).toHaveCount(0);
     const bands = page.locator(".time-bands button");
     await expect(bands.locator("strong")).toHaveText(["0", "2", "6", "2"]);
     await expect(bands.first()).toBeDisabled();
@@ -556,6 +560,24 @@ async function main() {
     await page.keyboard.press("Escape");
     await expect(modal).toHaveCount(0);
     assert.equal(await db.booking.count(), 0);
+    const schedule = page.locator(".visitor-slots");
+    await expect(schedule.locator(".time-legend strong")).toHaveText(
+      "Rs 1,500 per slot",
+    );
+    await expect(schedule.locator(".time-price")).toHaveCount(0);
+    const starts = schedule.locator("button.slot:enabled");
+    await expect(starts.first()).toHaveAccessibleName(
+      /10:00 AM.*Rs 1,500.*11:00 AM.*Available/,
+    );
+    await starts.nth(1).click();
+    await starts.nth(2).click();
+    await expect(
+      schedule.locator(".period-row:has([aria-pressed=true])"),
+    ).toHaveCount(2);
+    await expect(page.locator(".selection-bar")).toContainText(
+      "11:00 AM – 1:00 PM",
+    );
+    await button("Clear").click();
     await page.locator("button.slot:enabled").first().click();
     await expect(button("Continue")).toBeInViewport();
     await expect(page.locator(".selection-bar")).toContainText("Rs 450");

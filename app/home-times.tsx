@@ -1,14 +1,15 @@
 import { useState } from "react";
-import {
-  day,
-  midnight,
-  type Slot,
-  dateOf,
-  shift,
-  validDate,
-} from "@/lib/calendar";
+import { day, midnight, type Slot, dateOf, shift } from "@/lib/calendar";
 import { cash, clock, ErrorText, useLive, useText } from "./ui";
 import { dayLabel, Help, type VisitorProps } from "./visitor";
+import {
+  DatePicker,
+  TimeLabel,
+  PeriodIcon,
+  usePeriods,
+  commonRate,
+  periodOf,
+} from "./time-picker";
 import { CustomRequest } from "./custom-request";
 
 type Props = Omit<VisitorProps, "p"> & {
@@ -23,8 +24,6 @@ export function HomeTimes({ p, date, initial, selected, pick }: Props) {
     "availability?next=1&date=" + selected,
     initial,
   );
-  const nextDay = shift(date, 1),
-    last = shift(date, p.window - 1);
   const free = data?.slots.filter(
     (s) => s.state === "available" && dateOf(s.start) === selected,
   );
@@ -39,88 +38,60 @@ export function HomeTimes({ p, date, initial, selected, pick }: Props) {
             {t("advance", "پیشگی")}
           </p>
         </div>
-        <div
-          className="home-dates"
-          role="group"
-          aria-label={t("Play date", "کھیل کی تاریخ")}
-        >
-          <button
-            type="button"
-            aria-pressed={selected === date}
-            onClick={() => pick(date)}
-          >
-            {t("Today", "آج")}
-          </button>
-          {p.window > 1 && (
-            <button
-              type="button"
-              aria-pressed={selected === nextDay}
-              onClick={() => pick(nextDay)}
-            >
-              {t("Tomorrow", "کل")}
-            </button>
-          )}
-          <label>
-            <span className="sr-only">{t("Choose date", "تاریخ چنیں")}</span>
-            <input
-              type="date"
-              value={selected}
-              min={date}
-              max={last}
-              onChange={(e) => {
-                const d = e.target.value;
-                if (validDate(d) && d >= date && d <= last) pick(d);
-              }}
-            />
-          </label>
+        <DatePicker
+          today={date}
+          days={p.window}
+          selected={selected}
+          pick={pick}
+        />
+        <div className="schedule-contact">
+          <CustomRequest venue={p} today={date} selected={selected} />
         </div>
       </div>
-      <div className="opening-line">
-        <strong>{dayLabel(selected, lang)}</strong>
-        <span>{t("Pakistan time", "پاکستانی وقت")}</span>
-        <a href={"/book?date=" + selected}>
-          {t("All slots", "تمام سلاٹ")}{" "}
-          <span className="forward" aria-hidden>
-            →
-          </span>
-        </a>
-      </div>
-      <div aria-live="polite" aria-busy={!error && !data}>
-        {error ? (
-          <div className="row">
-            <ErrorText error={error} />
-            <button onClick={reload}>
-              {t("Try again", "دوبارہ کوشش کریں")}
-            </button>
-          </div>
-        ) : !free ? (
-          <p>{t("Checking available times…", "دستیاب اوقات دیکھ رہے ہیں…")}</p>
-        ) : free.length ? (
-          <HomeSlots key={selected} free={free} selected={selected} />
-        ) : (
-          <div className="full-day">
-            <strong>
-              {t(
-                "No free slots on this date",
-                "اس تاریخ پر کوئی وقت خالی نہیں",
-              )}
-            </strong>
-            {data?.next ? (
-              <button onClick={() => pick(data.next!)}>
-                {t("Next available", "اگلا دستیاب دن")} ·{" "}
-                {dayLabel(data.next, lang)}
+      <div className="schedule-results">
+        <div className="opening-line">
+          <strong>{dayLabel(selected, lang)}</strong>
+          <span>{t("PKT", "پاکستانی وقت")}</span>
+          <a href={"/book?date=" + selected}>
+            {t("All slots", "تمام سلاٹ")}{" "}
+            <span className="forward" aria-hidden>
+              →
+            </span>
+          </a>
+        </div>
+        <div aria-live="polite" aria-busy={!error && !data}>
+          {error ? (
+            <div className="row">
+              <ErrorText error={error} />
+              <button onClick={reload}>
+                {t("Try again", "دوبارہ کوشش کریں")}
               </button>
-            ) : (
-              <Help contact={p.contact} />
-            )}
-          </div>
-        )}
-      </div>
-      <div className="schedule-contact">
-        <span>
-          {t("Need a different start time?", "کسی اور وقت کھیلنا چاہتے ہیں؟")}
-        </span>
-        <CustomRequest venue={p} today={date} selected={selected} />
+            </div>
+          ) : !free ? (
+            <p>
+              {t("Checking available times…", "دستیاب اوقات دیکھ رہے ہیں…")}
+            </p>
+          ) : free.length ? (
+            <HomeSlots key={selected} free={free} selected={selected} />
+          ) : (
+            <div className="full-day">
+              <strong>
+                {t(
+                  "No free slots on this date",
+                  "اس تاریخ پر کوئی وقت خالی نہیں",
+                )}
+              </strong>
+              {data?.next ? (
+                <button onClick={() => pick(data.next!)}>
+                  {t("Next available", "اگلا دستیاب دن")} ·{" "}
+                  {dayLabel(data.next, lang)}
+                </button>
+              ) : (
+                <Help contact={p.contact} />
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -130,25 +101,20 @@ function HomeSlots({ free, selected }: { free: Slot[]; selected: string }) {
   const { t } = useText();
   const [filter, setFilter] = useState<number | null>(null);
   const start = midnight(selected);
-  const labels = [
-    t("Night", "رات"),
-    t("Morning", "صبح"),
-    t("Afternoon", "دوپہر"),
-    t("Evening", "شام"),
-  ];
+  const labels = usePeriods();
+
   const interval = day / labels.length;
   const bands = labels.map(() => [] as Slot[]);
-  for (const slot of free)
-    bands[Math.floor((slot.start - start) / interval)].push(slot);
-  const peak = Math.max(...bands.map((band) => band.length));
+  for (const slot of free) bands[periodOf(slot.start)].push(slot);
   const active =
     free.length > 4 && filter !== null && bands[filter].length ? filter : null;
-  const matches = active === null ? free : bands[active];
+  const matches = active === null ? free.slice(0, 4) : bands[active];
+  const price = commonRate(matches);
   return (
     <>
       {free.length > 4 && (
         <fieldset className="time-bands">
-          <legend>
+          <legend className="sr-only">
             {t(
               "Filter free slots by start time",
               "دستیاب سلاٹ دیکھنے کے لیے وقت چنیں",
@@ -162,44 +128,45 @@ function HomeSlots({ free, selected }: { free: Slot[]; selected: string }) {
               disabled={!band.length}
               onClick={() => setFilter(active === i ? null : i)}
             >
+              <PeriodIcon index={i} />
               <span>{labels[i]}</span>
               <strong>{band.length}</strong>
-              <span className="band-meter" aria-hidden="true">
-                <span style={{ width: (band.length / peak) * 100 + "%" }} />
-              </span>
             </button>
           ))}
         </fieldset>
       )}
-      {free.length > 4 && (
-        <div className="slot-caption">
-          {active === null ? (
-            t(
-              "First 4 of " + free.length + " available slots",
-              free.length + " دستیاب سلاٹس میں سے پہلے 4",
-            )
-          ) : (
-            <>
-              <bdi>
-                {clock(start + active * interval)} –{" "}
-                {clock(start + (active + 1) * interval)}
-              </bdi>
-              <button type="button" onClick={() => setFilter(null)}>
-                {t("Clear filter", "فلٹر ہٹائیں")}
-              </button>
-            </>
-          )}
-        </div>
-      )}
-      <ul className="home-slots">
-        {(active === null ? matches.slice(0, 4) : matches).map((s) => (
+      <div className="slot-caption">
+        {price !== undefined && (
+          <strong>
+            {cash(price)} {t("per slot", "فی سلاٹ")}
+          </strong>
+        )}
+        {active === null ? (
+          <span>
+            {free.length > 4
+              ? t(
+                  `First 4 of ${free.length}`,
+                  `کل ${free.length} میں سے پہلے 4`,
+                )
+              : t(`${free.length} available`, `${free.length} دستیاب`)}
+          </span>
+        ) : (
+          <>
+            <bdi>
+              {clock(start + active * interval)} –{" "}
+              {clock(start + (active + 1) * interval)}
+            </bdi>
+            <button type="button" onClick={() => setFilter(null)}>
+              {t("Clear filter", "فلٹر ہٹائیں")}
+            </button>
+          </>
+        )}
+      </div>
+      <ul className="home-slots time-grid">
+        {matches.map((s) => (
           <li key={s.start}>
             <a href={"/book?date=" + selected + "&start=" + s.start}>
-              <bdi>{clock(s.start)}</bdi>
-              <span>{cash(s.price)}</span>
-              <span className="forward" aria-hidden>
-                →
-              </span>
+              <TimeLabel slot={s} priced={price === undefined} />
             </a>
           </li>
         ))}
