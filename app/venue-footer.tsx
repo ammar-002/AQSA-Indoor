@@ -4,6 +4,11 @@ import type { VisitorProps } from "./visitor";
 
 export function VenueFooter({ p, date }: Pick<VisitorProps, "p" | "date">) {
   const { ur, t, lang } = useText();
+  // Short links can't be embedded. Use the verified pin only for this exact link.
+  const location =
+    p?.map === "https://maps.app.goo.gl/yV2YVwqzmmWzPj9NA"
+      ? "24.9780309,67.0820572"
+      : p?.address?.en.trim();
   return (
     <footer
       className="venue-footer"
@@ -68,6 +73,15 @@ export function VenueFooter({ p, date }: Pick<VisitorProps, "p" | "date">) {
               <span aria-hidden>↗</span>
             </a>
           </div>
+        )}
+        {location && (
+          <iframe
+            className="venue-map"
+            title={t("Venue location on Google Maps", "گوگل میپس پر مقام")}
+            src={`https://www.google.com/maps?output=embed&z=16&hl=${lang}&q=${encodeURIComponent(location)}`}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+          />
         )}
       </div>
       <div className="venue-base">

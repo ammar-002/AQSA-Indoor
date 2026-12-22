@@ -41,6 +41,8 @@ async function main() {
     });
     const page = await context.newPage();
     page.setDefaultTimeout(12000);
+    // Exercise the directions fallback without relying on a third-party network.
+    await page.route("https://www.google.com/maps?*", (route) => route.abort());
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
     const width = async () =>
@@ -142,6 +144,7 @@ async function main() {
     );
     await fillSettings({
       contact: "03001234567",
+      map: "https://maps.app.goo.gl/yV2YVwqzmmWzPj9NA",
       termsen: "Test policy",
       termsur: "ٹیسٹ",
     });
@@ -333,6 +336,15 @@ async function main() {
     await visitSection("guide");
     await visitSection("visit");
     const footer = page.locator("#visit");
+    const map = footer.locator("iframe");
+    await expect(map).toHaveAttribute("loading", "lazy");
+    await expect(map).toHaveAttribute(
+      "src",
+      "https://www.google.com/maps?output=embed&z=16&hl=en&q=24.9780309%2C67.0820572",
+    );
+    await expect(
+      footer.getByRole("link", { name: /Directions/ }),
+    ).toHaveAttribute("href", "https://maps.app.goo.gl/yV2YVwqzmmWzPj9NA");
     await expect(
       footer.getByRole("link", { name: "Staff sign in" }),
     ).toHaveAttribute("href", "/admin");
@@ -471,6 +483,7 @@ async function main() {
     await width();
     await page.setViewportSize({ width: 320, height: 780 });
     await expect(page.locator("header > a")).toHaveText("اقصیٰ انڈور گیمز");
+    await expect(map).toHaveAttribute("src", /&hl=ur&/);
     await expect(page.locator(".sport-tag")).toHaveText(
       "کرکٹ · فٹ بال · فٹسال",
     );

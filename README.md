@@ -24,6 +24,8 @@ Visitors can select Request custom time on the homepage or date picker. The requ
 
 ## Homepage
 
+The footer loads a Google Maps preview near the viewport. It uses the coordinates of the original venue link, or the saved English address for other links. When moving the venue, update both the address and Directions link. The link works even when a visitor blocks embedded maps.
+
 The sticky homepage links in `app/site-nav.tsx` use native section anchors and respect reduced motion. The footer in `app/venue-footer.tsx` reads the venue settings. If both address and map are missing, visitors can request directions via WhatsApp.
 
 The homepage uses the same live availability and Pakistan booking window as the calendar. Visitors can pick a date, open any of the first four free slots with the time selected or see the full day. The selected date carries through to custom WhatsApp requests. The homepage layout is in app/home.css and the date controls are in app/home-times.tsx.
