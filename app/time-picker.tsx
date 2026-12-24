@@ -171,7 +171,7 @@ export function DaySchedule({
                 "Add the next time to play longer",
                 "مزید وقت کے لیے اگلا سلاٹ چنیں",
               )
-            : t("Start times", "شروع کے اوقات")}
+            : t("Choose a start time", "شروع کا وقت چنیں")}
         </span>
         {rate !== undefined && (
           <strong>

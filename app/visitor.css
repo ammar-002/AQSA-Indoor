@@ -133,6 +133,14 @@ html:has(dialog[open]) {
   gap: 14px;
   justify-items: start;
 }
+.selection-undo {
+  background: var(--hint);
+  padding: 4px 10px;
+  font-size: 14px;
+}
+.selection-undo:has(+ .selection-bar) {
+  margin-bottom: 6px;
+}
 .selection-bar {
   display: flex;
   gap: 10px;

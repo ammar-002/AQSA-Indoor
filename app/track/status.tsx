@@ -58,6 +58,14 @@ export function Tracking({ secret }: { secret: string }) {
     [busy, set] = useState(false),
     [failure, fail] = useState("");
   const [sent, setSent] = useState(false);
+  const [receipt, chooseReceipt] = useState<File>();
+  function validReceipt(file: File) {
+    return (
+      file.size > 0 &&
+      file.size <= 5242880 &&
+      ["image/png", "image/jpeg", "image/webp"].includes(file.type)
+    );
+  }
   useEffect(() => {
     tick(Date.now());
     const id = setInterval(() => tick(Date.now()), 1000);
@@ -208,7 +216,7 @@ export function Tracking({ secret }: { secret: string }) {
                   const file = new FormData(e.currentTarget).get(
                     "proof",
                   ) as File;
-                  if (!file.size || file.size > 5242880) return fail("image");
+                  if (!validReceipt(file)) return fail("image");
                   set(true);
                   fail("");
                   try {
@@ -235,14 +243,28 @@ export function Tracking({ secret }: { secret: string }) {
                   )}
                   <input
                     name="proof"
-                    onChange={() => fail("")}
+                    disabled={busy}
+                    onChange={(event) => {
+                      const next = event.target.files?.[0];
+                      chooseReceipt(next);
+                      fail(next && !validReceipt(next) ? "image" : "");
+                    }}
                     type="file"
                     required
                     accept="image/jpeg,image/png,image/webp"
                   />
                 </label>
                 <ErrorText error={failure} />
-                <Button primary disabled={busy}>
+                {receipt && !failure && !busy && (
+                  <small role="status" className="accent">
+                    {t("Ready to send", "بھیجنے کے لیے تیار")} ·{" "}
+                    {Math.ceil(receipt.size / 1024)} KB
+                  </small>
+                )}
+                <Button
+                  primary
+                  disabled={busy || !receipt || !validReceipt(receipt)}
+                >
                   {busy
                     ? t("Uploading…", "اپ لوڈ جاری ہے…")
                     : t("Send receipt", "رسید بھیجیں")}

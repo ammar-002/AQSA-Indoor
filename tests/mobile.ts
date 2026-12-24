@@ -593,8 +593,15 @@ async function main() {
     await page.locator("button.slot:enabled").nth(4).click();
     await expect(page.locator("button.slot[aria-pressed=true]")).toHaveCount(1);
     await expect(page.locator(".selection-bar")).toContainText("Rs 1,500");
+    await expect(page.locator(".selection-undo")).toContainText("Time changed");
+    await button("Undo").click();
+    await expect(page.locator(".selection-bar")).toContainText("Rs 3,000");
+    await expect(button("Undo")).toHaveCount(0);
     await button("Clear").click();
     await expect(button("Continue")).toHaveCount(0);
+    await button("Undo").click();
+    await expect(page.locator("button.slot[aria-pressed=true]")).toHaveCount(2);
+    await button("Clear").click();
     await page.locator("button.slot:enabled").first().click();
     await button("Continue").click();
     await expect(activeStep).toContainText("Details");
@@ -648,6 +655,14 @@ async function main() {
       page.getByText("Test", { exact: false }).first(),
     ).toBeVisible();
     const file = page.locator("input[type=file]");
+    await expect(button("Send receipt")).toBeDisabled();
+    await file.setInputFiles({
+      name: "empty.png",
+      mimeType: "image/png",
+      buffer: Buffer.alloc(0),
+    });
+    await expect(page.locator("form [role=alert]")).toBeVisible();
+    await expect(button("Send receipt")).toBeDisabled();
     await file.setInputFiles({
       name: "bad.png",
       mimeType: "image/png",
@@ -656,6 +671,7 @@ async function main() {
     await button("Send receipt").click();
     await expect(page.locator("form [role=alert]")).toBeVisible();
     await file.setInputFiles("public/aqsa-192.png");
+    await expect(page.getByText(/Ready to send/)).toBeVisible();
     await button("Send receipt").click();
     await expect(page.getByText("Payment under review")).toBeVisible();
     await expect(activeStep).toContainText("Status");

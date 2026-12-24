@@ -44,6 +44,7 @@ export function Book({
       ? [start]
       : [],
   );
+  const [previous, remember] = useState<number[]>([]);
   const [stale, setStale] = useState(!!start && !chosen.length);
   const [ready, setReady] = useState(false);
   const [details, setDetails] = useState(false);
@@ -57,6 +58,11 @@ export function Book({
   const slots = data?.slots ?? [];
   const lines = slots.filter((s) => chosen.includes(s.start));
   const q = p && lines.length === chosen.length ? quote(lines, p) : null;
+  const previousLines = slots.filter((slot) => previous.includes(slot.start));
+  const undo =
+    p && previous.length === previousLines.length
+      ? quote(previousLines, p)
+      : null;
   const changed = !!data && chosen.length > 0 && !q;
   const checking = details && !!q;
   const priceChanged = checking && q.total !== reviewed;
@@ -76,7 +82,12 @@ export function Book({
       window.scrollTo(0, 0);
     }
   }, [details]);
-  function select(starts: number[]) {
+  function select(starts: number[], allowUndo = true) {
+    remember(
+      allowUndo && q && !starts.some((time) => chosen.includes(time))
+        ? chosen
+        : [],
+    );
     setStale(false);
     setChosen(starts);
     submit.clearError();
@@ -91,7 +102,7 @@ export function Book({
     )
       return;
     pick(next);
-    select([]);
+    select([], false);
     setDetails(false);
   }
   function edit() {
@@ -174,7 +185,14 @@ export function Book({
           </span>
           <CustomRequest venue={p} today={date} selected={day} />
         </div>
-        <ErrorText error={error} />
+        {error && (
+          <div className="row">
+            <ErrorText error={error} />
+            <button onClick={reload}>
+              {t("Try again", "دوبارہ کوشش کریں")}
+            </button>
+          </div>
+        )}
         {!error && !data && (
           <p role="status">
             {t("Checking available times…", "دستیاب اوقات دیکھ رہے ہیں…")}
@@ -227,27 +245,50 @@ export function Book({
             )}
           </div>
         )}
-        {q && (
-          <div className="selection-bar stickybar">
-            <div aria-live="polite">
-              <strong dir="ltr">
-                {dateOf(q.start) !== day &&
-                  dayLabel(dateOf(q.start), lang) + " · "}
-                {clock(q.start)} – {clock(q.end)}
-                {dateOf(q.end) !== dateOf(q.start) ? " +1" : ""}
-              </strong>
-              <small>
-                {t("Total", "کل")} {cash(q.total)} · {t("Advance", "پیشگی")}{" "}
-                {cash(q.advance)}
-              </small>
-            </div>
-            <button onClick={() => select([])}>{t("Clear", "صاف کریں")}</button>
-            <Button primary disabled={!ready} onClick={proceed}>
-              {t("Continue", "آگے بڑھیں")}{" "}
-              <span className="forward" aria-hidden="true">
-                →
-              </span>
-            </Button>
+        {(q || (undo && !changed)) && (
+          <div className="stickybar">
+            {undo && !changed && (
+              <div className="selection-undo row" role="status">
+                <span>
+                  {chosen.length
+                    ? t("Time changed", "وقت بدل گیا")
+                    : t("Selection cleared", "انتخاب ہٹا دیا گیا")}{" "}
+                  ·{" "}
+                  <bdi>
+                    {clock(undo.start)} – {clock(undo.end)}
+                  </bdi>
+                </span>
+                <button onClick={() => select(previous, false)}>
+                  {t("Undo", "واپس لائیں")}
+                </button>
+              </div>
+            )}
+            {q && (
+              <div className="selection-bar">
+                <div aria-live="polite">
+                  <strong dir="ltr">
+                    <bdi>{dayLabel(dateOf(q.start), lang)}</bdi> ·{" "}
+                    {clock(q.start)} – {clock(q.end)}
+                    {dateOf(q.end) !== dateOf(q.start) && (
+                      <bdi> {t("(next day)", "(اگلے دن)")}</bdi>
+                    )}
+                  </strong>
+                  <small>
+                    {t("Total", "کل")} {cash(q.total)} · {t("Advance", "پیشگی")}{" "}
+                    {cash(q.advance)}
+                  </small>
+                </div>
+                <button onClick={() => select([])}>
+                  {t("Clear", "صاف کریں")}
+                </button>
+                <Button primary disabled={!ready} onClick={proceed}>
+                  {t("Continue", "آگے بڑھیں")}{" "}
+                  <span className="forward" aria-hidden="true">
+                    →
+                  </span>
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </div>
