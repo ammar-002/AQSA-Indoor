@@ -536,6 +536,24 @@ body:has(.console) header button {
   font-size: 13px;
   background: var(--page);
 }
+.pending-settings {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.console .pending-settings button {
+  padding: 3px 5px;
+  min-height: 34px;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: transparent;
+  border: 0;
+}
+.action-result strong {
+  flex: 1 1 160px;
+}
 .edit-status .row {
   width: 100%;
   display: grid;

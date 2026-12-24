@@ -381,10 +381,28 @@ export function Configuration({
           )}
         </div>
         {changed.some(([id]) => id !== active) && (
-          <small>
-            {t("Pending", "باقی")} ·{" "}
-            {changed.map(([, title]) => title).join(" / ")}
-          </small>
+          <div className="pending-settings">
+            <span>
+              {staff
+                ? t("Unsaved settings", "غیر محفوظ ترتیبات")
+                : t("Also saving", "ساتھ محفوظ ہوں گے")}
+            </span>
+            {changed
+              .filter(([id]) => id !== active)
+              .map(([id, title]) => (
+                <button
+                  type="button"
+                  key={id}
+                  aria-controls={id}
+                  aria-label={
+                    t("Review changes in ", "تبدیلیاں دیکھیں، ") + title
+                  }
+                  onClick={() => switchTo(id)}
+                >
+                  {title}
+                </button>
+              ))}
+          </div>
         )}
         {failed && <ErrorText error={error} />}
       </div>

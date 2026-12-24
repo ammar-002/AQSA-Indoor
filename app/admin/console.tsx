@@ -132,12 +132,39 @@ function Console({ today }: { today: string }) {
     view === "settings",
   );
   const submit = useSubmit();
+  const outcomes: Record<string, string> = {
+    approve: t(
+      "Payment verified and booking confirmed",
+      "ادائیگی اور بکنگ کی تصدیق ہو گئی",
+    ),
+    reject: t(
+      "Payment rejected and time released",
+      "ادائیگی مسترد اور وقت خالی کر دیا گیا",
+    ),
+    correction: t("New receipt requested", "نئی رسید طلب کر لی گئی"),
+    collect: t("Payment recorded", "وصولی درج ہو گئی"),
+    monthly: t("Monthly payment recorded", "ماہانہ وصولی درج ہو گئی"),
+    refund: t("Refund recorded", "واپسی درج ہو گئی"),
+    reverse: t("Entry reversed", "اندراج واپس لے لیا گیا"),
+    replace: t("New booking link created", "نیا بکنگ لنک بن گیا"),
+    move: t("Booking moved to the new time", "بکنگ کا وقت بدل گیا"),
+    block: t("Time blocked", "وقت بند کر دیا گیا"),
+    unblock: t("Time reopened", "وقت دوبارہ کھول دیا گیا"),
+    series: t("Regular bookings saved", "مستقل بکنگز محفوظ ہو گئیں"),
+    walk: t("Booking created", "بکنگ بن گئی"),
+    cancel: t("Booking cancelled", "بکنگ منسوخ ہو گئی"),
+    completed: t("Marked as played", "کھیل مکمل درج ہو گیا"),
+    "no-show": t("Marked as absent", "غیر حاضری درج ہو گئی"),
+  };
   const run: Run = (action, body, done) => {
     setAction(action);
     tell("");
     submit.send("admin", { ...body, action }, (result) => {
       if (!action.startsWith("preview")) {
-        if (view !== "settings") tell(t("Saved", "محفوظ ہو گیا"));
+        if (view !== "settings")
+          tell(
+            outcomes[action] ?? t("Changes saved", "تبدیلیاں محفوظ ہو گئیں"),
+          );
         reload();
       }
       done?.(result as Parameters<NonNullable<typeof done>>[0]);
@@ -482,7 +509,20 @@ function Console({ today }: { today: string }) {
         {view !== "settings" && (submit.error || notice || submit.busy) && (
           <div className="stickybar" role="status">
             <ErrorText error={submit.error} />
-            {submit.busy ? "…" : notice}
+            {submit.busy
+              ? action.startsWith("preview")
+                ? t("Checking availability…", "دستیابی دیکھی جا رہی ہے…")
+                : t("Saving…", "محفوظ ہو رہا ہے…")
+              : notice && (
+                  <div className="row action-result">
+                    <strong className="accent">
+                      <span>{t("Saved", "محفوظ ہو گیا")}</span> · {notice}
+                    </strong>
+                    <button type="button" onClick={() => tell("")}>
+                      {t("Dismiss", "بند کریں")}
+                    </button>
+                  </div>
+                )}
           </div>
         )}
       </section>

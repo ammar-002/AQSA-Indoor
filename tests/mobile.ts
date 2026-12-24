@@ -121,6 +121,13 @@ async function main() {
     await fillSettings({ start0: "10:00", end0: "20:00" });
     await section("Prices").click();
     await expect(owner.locator("[name=advance]")).toBeInViewport();
+    await section("Review changes in Opening hours").click();
+    await expect(section("Opening hours")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(owner.locator("[name=start0]")).toHaveValue("10:00");
+    await section("Prices").click();
     await fillSettings({
       base: "1500",
       hold: "10",
@@ -181,6 +188,7 @@ async function main() {
     await save.click();
     await expect(status).toContainText("Saved");
     await expect(status).not.toContainText("Pending");
+    await expect(status.locator(".pending-settings")).toHaveCount(0);
     await expect(save).toBeDisabled();
     await section("Opening hours").click();
     await owner.locator("#hours .settings-row").getByText("Remove").click();
@@ -716,6 +724,11 @@ async function main() {
     await guestRow.click();
     await button("Confirm payment & booking").click();
     await expect(page.getByText("Saved")).toBeVisible();
+    await expect(page.locator(".action-result")).toContainText(
+      "Payment verified and booking confirmed",
+    );
+    await button("Dismiss").click();
+    await expect(page.locator(".action-result")).toHaveCount(0);
     const receipt = await context.newPage();
     await receipt.goto(trackingUrl);
     await expect(
