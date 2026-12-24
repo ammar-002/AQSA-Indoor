@@ -87,7 +87,6 @@ body:has(.console) header button {
   margin-top: auto;
   display: flex;
   align-items: center;
-  border-top: 1px solid #40554a;
   gap: 10px;
   padding: 14px 6px 4px;
   overflow-wrap: anywhere;
@@ -238,9 +237,7 @@ body:has(.console) header button {
 .metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  border: 1px solid var(--line);
-  background: var(--line);
+  gap: 8px;
 }
 .report-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -383,7 +380,6 @@ body:has(.console) header button {
 }
 .booking-list {
   background: var(--surface);
-  border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: clip;
   margin: 8px 0;
@@ -393,7 +389,9 @@ body:has(.console) header button {
   padding: 0;
   border: 0;
   border-radius: 0;
-  border-top: 1px solid var(--line);
+}
+.console .booking-row:nth-of-type(even) {
+  background: color-mix(in srgb, var(--ink) 4%, var(--surface));
 }
 .booking-row > .warn {
   padding-inline: 14px;
@@ -459,7 +457,6 @@ body:has(.console) header button {
   flex-wrap: wrap;
   gap: 10px;
   background: light-dark(#fff7e8, #2d271b);
-  border: 1px solid light-dark(#ead2a7, #5b4c2e);
   padding: 12px 14px;
   border-radius: var(--radius);
   margin: 0 0 12px;
@@ -496,7 +493,6 @@ body:has(.console) header button {
   flex-wrap: wrap;
   gap: 4px;
   background: var(--surface);
-  border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 4px;
 }
@@ -643,7 +639,6 @@ body:has(.console) header button {
 }
 .console #staff > .row {
   justify-content: space-between;
-  border-bottom: 1px solid var(--line);
   padding-bottom: 6px;
 }
 .console .slot {

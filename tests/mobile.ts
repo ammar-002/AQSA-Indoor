@@ -1,4 +1,4 @@
-import { chromium, expect } from "@playwright/test";
+import { chromium, expect, type Page } from "@playwright/test";
 import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
 import { db } from "../lib/db";
@@ -6,6 +6,14 @@ import { dateOf, shift } from "../lib/calendar";
 import { unlink } from "node:fs/promises";
 import { join } from "node:path";
 import assert from "node:assert/strict";
+async function checkDividers(page: Page, selectors: string[]) {
+  for (const selector of selectors) {
+    const element = page.locator(selector).first();
+    await expect(element).toBeVisible();
+    await expect(element).toHaveCSS("border-width", "0px");
+  }
+}
+
 async function main() {
   const url = new URL(process.env.DATABASE_URL!);
   assert.ok(
@@ -69,6 +77,7 @@ async function main() {
     const section = (name: string) =>
       owner.getByRole("button", { name, exact: true });
     const status = owner.locator(".edit-status");
+    await checkDividers(owner, [".section-picker"]);
     const save = section("Save settings");
     await expect(save).toBeInViewport();
     await expect(save).toBeDisabled();
@@ -362,6 +371,25 @@ async function main() {
     await expect(actions).toHaveCount(2);
     await expect(footer.locator("address")).toHaveCount(0);
     const checkFooter = async (mobile: boolean) => {
+      await checkDividers(page, [
+        ".site-header",
+        ".home-nav",
+        ".home-times",
+        ".booking-dock",
+        ".venue-footer",
+        ".venue-base",
+        ".venue-actions a",
+        ".venue-map",
+      ]);
+      await expect(page.locator(".home-nav [aria-current]")).toHaveCSS(
+        "font-weight",
+        "750",
+      );
+      const connector = await page
+        .locator("#guide li")
+        .first()
+        .evaluate((el) => getComputedStyle(el, "::after").content);
+      assert.equal(connector, "none");
       const brand = await footer.locator(".site-brand").boundingBox();
       const icons = await footer.locator(".venue-actions").boundingBox();
       assert.ok(brand && icons && icons.y >= brand.y + brand.height);
@@ -695,6 +723,11 @@ async function main() {
     await expect(modal).toHaveCount(0);
     assert.equal(await db.booking.count(), 0);
     const schedule = page.locator(".visitor-slots");
+    await checkDividers(page, [".date-options", ".period-row"]);
+    await expect(schedule.locator(".slot:enabled").first()).toHaveCSS(
+      "border-top-width",
+      "1px",
+    );
     await expect(schedule.locator(".time-legend strong")).toHaveText(
       "Rs 1,500 per slot",
     );

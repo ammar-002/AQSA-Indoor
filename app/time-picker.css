@@ -13,7 +13,6 @@
   gap: 4px;
   background: var(--surface);
   padding: 4px;
-  border: 1px solid var(--line);
   border-radius: 8px;
   max-width: 100%;
 }
@@ -98,7 +97,6 @@
   grid-template-columns: 158px 1fr;
   align-items: start;
   gap: 12px;
-  border-top: 1px solid var(--line);
   padding: 16px 0;
 }
 .period-row h2 {
@@ -193,7 +191,7 @@
 }
 .time-bands button {
   padding: 8px 10px;
-  border-bottom: 2px solid var(--line);
+  background: var(--surface);
   border-radius: 0;
   justify-content: flex-start;
   font-size: 14px;
@@ -206,7 +204,7 @@
 .time-bands button[aria-pressed="true"] {
   background: var(--hint);
   color: var(--lime);
-  border-bottom-color: var(--lime);
+  font-weight: 700;
 }
 .home-slots {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -256,8 +254,6 @@
     margin: 0;
   }
   .schedule-results {
-    padding-inline-start: 3vw;
-    border-inline-start: 1px solid var(--line);
     min-width: 0;
   }
   .schedule-results .opening-line {

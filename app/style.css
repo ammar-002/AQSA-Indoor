@@ -57,7 +57,6 @@ summary {
 }
 header {
   padding: 12px 0;
-  border-bottom: 1px solid var(--line);
   margin-bottom: 24px;
 }
 header > a {
@@ -228,7 +227,6 @@ textarea {
 article,
 details,
 .panel {
-  border: 1px solid var(--line);
   background: var(--surface);
   padding: clamp(14px, 2vw, 24px);
   border-radius: var(--radius);
@@ -280,7 +278,6 @@ nav,
   bottom: 0;
   top: auto;
   padding: 12px 0;
-  border-top: 1px solid var(--line);
 }
 .custom-hours {
   display: grid;

@@ -3,6 +3,7 @@
   gap: 8px;
 }
 .request-dialog {
+  border: 0;
   margin: auto;
   width: min(430px, 94vw);
   max-height: 92dvh;
@@ -10,7 +11,6 @@
   padding: clamp(16px, 4vw, 26px);
   background: var(--surface);
   color: var(--ink);
-  border: 1px solid var(--line);
   text-align: start;
 }
 .request-dialog::backdrop {
@@ -81,6 +81,7 @@ html:has(dialog[open]) {
 .progress {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
   margin-bottom: 16px;
 }
@@ -92,34 +93,24 @@ html:has(dialog[open]) {
   font-size: 14px;
   font-weight: 600;
 }
-.progress li:not(:last-child) {
-  flex: 1;
-}
-.progress li:not(:last-child):after {
-  content: "";
-  flex: auto;
-  height: 1px;
-  background: var(--line);
-}
 .progress li span {
   display: grid;
   place-items: center;
   width: 30px;
   height: 30px;
   border-radius: var(--radius);
-  border: 1px solid var(--edge);
+  background: var(--surface);
 }
 .progress [aria-current],
 .progress [data-done="true"] {
   color: var(--lime);
 }
 .progress [aria-current] span {
-  border-color: var(--lime);
   background: var(--lime);
   color: var(--active);
 }
 .progress [data-done="true"] span {
-  border-color: var(--lime);
+  background: var(--hint);
 }
 .step-heading {
   margin-block: 0 18px;
@@ -146,7 +137,6 @@ html:has(dialog[open]) {
   gap: 10px;
   align-items: center;
   flex-wrap: wrap;
-  border-color: var(--edge);
   padding-bottom: calc(12px + env(safe-area-inset-bottom));
 }
 .selection-bar > div {
@@ -185,7 +175,6 @@ html:has(dialog[open]) {
   font-size: 19px;
 }
 .checkout dl {
-  border-block: 1px solid var(--line);
   padding-block: 8px;
 }
 .checkout dl > div,
@@ -196,9 +185,6 @@ html:has(dialog[open]) {
   gap: 10px;
   margin: 6px 0;
   flex-wrap: wrap;
-}
-.checkout .costs:has(+ .payment-split) {
-  border-bottom: none;
 }
 .payment-split {
   height: 7px;
@@ -334,13 +320,6 @@ html:has(dialog[open]) {
     font-size: 12px;
     flex-direction: column;
     gap: 5px;
-    position: relative;
-  }
-  .progress li:not(:last-child):after {
-    position: absolute;
-    top: 15px;
-    width: calc(100% - 36px);
-    inset-inline-start: calc(50% + 20px);
   }
   .progress li:lang(ur) {
     font-size: 15px;
