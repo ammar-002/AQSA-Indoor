@@ -1,4 +1,4 @@
-import { VenueBrand } from "./site-nav";
+import { LocationPin, VenueBrand } from "./site-nav";
 import { useText, wa } from "./ui";
 import type { VisitorProps } from "./visitor";
 
@@ -9,48 +9,69 @@ export function VenueFooter({ p, date }: Pick<VisitorProps, "p" | "date">) {
     p?.map === "https://maps.app.goo.gl/yV2YVwqzmmWzPj9NA"
       ? "24.9780309,67.0820572"
       : p?.address?.en.trim();
+  const directions =
+    p?.map ||
+    (location
+      ? "https://www.google.com/maps/search/?api=1&query=" +
+        encodeURIComponent(location)
+      : p &&
+        wa(
+          p.contact,
+          t("Please share the venue location.", "براہ کرم مقام بھیج دیں۔"),
+        ));
+  const mapLabel =
+    p?.map || location
+      ? t("Directions on Google Maps", "گوگل میپس پر راستہ دیکھیں")
+      : t("Ask for directions on WhatsApp", "واٹس ایپ پر راستہ پوچھیں");
   return (
     <footer
       className="venue-footer"
       id="visit"
       role="contentinfo"
-      aria-labelledby="venue-title"
+      aria-label={t("Visit us", "رابطہ")}
     >
       <div className="venue-info">
         <div className="venue-intro">
           <VenueBrand ur={ur} home />
-          {p?.facilities && <p>{p.facilities[lang]}</p>}
-        </div>
-        <div>
-          <h2 id="venue-title">{t("Visit us", "رابطہ")}</h2>
-          {p?.address && <address>{p.address[lang]}</address>}
-          {p?.map && (
-            <a
-              className="venue-link"
-              href={p.map}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t("Directions", "راستہ")} <span aria-hidden>↗</span>
-            </a>
-          )}
-          {p && !p.address && !p.map && (
-            <a
-              className="venue-link"
-              href={wa(
-                p.contact,
-                t(
-                  "Please share the venue location.",
-                  "براہ کرم مقام بھیج دیں۔",
-                ),
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t("Ask for directions on WhatsApp", "واٹس ایپ پر راستہ پوچھیں")}
-            </a>
-          )}
-          {!p && (
+          {p && directions ? (
+            <div className="venue-actions">
+              <a
+                href={wa(p.contact, "")}
+                aria-label={t("WhatsApp", "واٹس ایپ")}
+                title={t("WhatsApp", "واٹس ایپ")}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3.8 17.2a9.7 9.7 0 1 1 3.5 3.4L2 22l1.8-4.8Z"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    fill="currentColor"
+                    d="M8.1 6.9c.3-.3.6-.3 1-.3.5 0 .7.1.9.6l1 2.3c.2.5-.1.8-.5 1.3l-.5.6c.8 1.5 1.9 2.5 3.5 3.1l1.1-1.3c.2-.3.5-.3.9-.1l2.3 1.1c.4.2.4.5.3 1-.2 1.4-1.7 2.5-3.4 2.2-3.3-.6-6.8-3.7-7.7-6.7-.5-1.4-.1-2.9 1.1-3.8Z"
+                  />
+                </svg>
+              </a>
+              <a
+                href={directions}
+                aria-label={mapLabel}
+                title={mapLabel}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <LocationPin size={24} />
+              </a>
+            </div>
+          ) : (
             <p>
               {t(
                 "Online booking is currently closed.",
@@ -58,20 +79,12 @@ export function VenueFooter({ p, date }: Pick<VisitorProps, "p" | "date">) {
               )}
             </p>
           )}
+          {p?.facilities && <p>{p.facilities[lang]}</p>}
         </div>
-        {p && (
-          <div>
-            <h2>{t("Hours & contact", "اوقات اور رابطہ")}</h2>
-            {p.hours && <p>{p.hours[lang]}</p>}
-            <a
-              className="venue-link"
-              target="_blank"
-              rel="noopener noreferrer"
-              href={wa(p.contact, "")}
-            >
-              WhatsApp <bdi dir="ltr">{p.contact}</bdi>
-              <span aria-hidden>↗</span>
-            </a>
+        {p?.hours && (
+          <div className="venue-hours">
+            <h2>{t("Opening hours", "اوقات کار")}</h2>
+            <p>{p.hours[lang]}</p>
           </div>
         )}
         {location && (
@@ -89,11 +102,15 @@ export function VenueFooter({ p, date }: Pick<VisitorProps, "p" | "date">) {
           © {date.slice(0, 4)} {t("Aqsa Indoor Games", "اقصیٰ انڈور گیمز")}
         </small>
         <a href="/admin">{t("Staff sign in", "عملے کا لاگ ان")}</a>
-        <a href="#top">
-          {t("Back to top", "اوپر جائیں")}
+        <a
+          className="venue-top"
+          href="#top"
+          aria-label={t("Back to top", "اوپر جائیں")}
+          title={t("Back to top", "اوپر جائیں")}
+        >
           <svg
-            width="16"
-            height="16"
+            width="20"
+            height="20"
             viewBox="0 0 20 20"
             stroke="currentColor"
             strokeWidth="1.7"

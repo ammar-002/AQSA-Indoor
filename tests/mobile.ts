@@ -345,6 +345,28 @@ async function main() {
     await visitSection("visit");
     const footer = page.locator("#visit");
     const map = footer.locator("iframe");
+    const actions = footer.locator(".venue-actions a");
+    await expect(actions).toHaveCount(2);
+    await expect(footer.locator("address")).toHaveCount(0);
+    const checkFooter = async (mobile: boolean) => {
+      const brand = await footer.locator(".site-brand").boundingBox();
+      const icons = await footer.locator(".venue-actions").boundingBox();
+      assert.ok(brand && icons && icons.y >= brand.y + brand.height);
+      if (mobile)
+        assert.ok(
+          Math.abs(brand.x + brand.width / 2 - icons.x - icons.width / 2) < 2,
+        );
+      for (const link of await footer
+        .locator(".venue-actions a, .venue-top")
+        .all()) {
+        await expect(link).toHaveText("");
+        await expect(link).toHaveAccessibleName(/.+/);
+        await expect(link.locator("svg")).toBeVisible();
+        const size = await link.boundingBox();
+        assert.ok(size && size.width >= 44 && size.height >= 44);
+      }
+    };
+    await checkFooter(true);
     await expect(map).toHaveAttribute("loading", "lazy");
     await expect(map).toHaveAttribute(
       "src",
@@ -362,6 +384,7 @@ async function main() {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(root).toHaveCSS("scroll-behavior", "auto");
     const back = footer.getByRole("link", { name: "Back to top" });
+    await expect(back).toHaveCSS("border-radius", "50%");
     await back.scrollIntoViewIfNeeded();
     await expect(back).toBeInViewport({ ratio: 0.95 });
     await back.click();
@@ -492,6 +515,7 @@ async function main() {
     await expect(page.locator(".hero h1")).toBeInViewport();
     await visitSection("guide");
     await visitSection("visit");
+    await checkFooter(false);
     await nav.getByText("Home", { exact: true }).click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     const checkHero = async () => {
@@ -527,6 +551,7 @@ async function main() {
     await page.setViewportSize({ width: 320, height: 780 });
     await expect(page.locator("header > a")).toHaveText("اقصیٰ انڈور گیمز");
     await expect(map).toHaveAttribute("src", /&hl=ur&/);
+    await checkFooter(true);
     await expect(page.locator(".sport-tag")).toHaveText(
       "کرکٹ · فٹ بال · فٹسال",
     );

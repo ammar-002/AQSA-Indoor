@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { useText } from "./ui";
 import { VenueFooter } from "./venue-footer";
+import { LocationPin } from "./site-nav";
 import { type VisitorProps, BookLink, Help, dayLabel } from "./visitor";
 import { BookingGuide } from "./booking-guide";
 import { HomeTimes } from "./home-times";
@@ -53,18 +54,7 @@ export function Home({ p, date, initial }: VisitorProps) {
           </h1>
           {p?.address && (
             <a href="#visit" className="hero-location">
-              <svg
-                aria-hidden
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                fill="none"
-              >
-                <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1116 0Z" />
-                <circle cx="12" cy="10" r="2.7" />
-              </svg>
+              <LocationPin />
               <span>{p.address[lang]}</span>
             </a>
           )}

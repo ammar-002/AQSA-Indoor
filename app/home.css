@@ -39,14 +39,16 @@ body:has(.landing) {
   height: 200px;
   border: 1px solid var(--line);
 }
-@media (min-width: 1100px) {
+@media (min-width: 901px) {
   .venue-info:has(.venue-map) {
-    grid-template-columns: 1fr 0.9fr 1fr 1.4fr;
-    gap: 26px;
+    grid-template-columns: 1fr 1.3fr;
+  }
+  .venue-info:has(.venue-hours):has(.venue-map) {
+    grid-template-columns: 1fr 0.85fr 1.25fr;
   }
   .venue-map {
     grid-column: auto;
-    height: 180px;
+    height: 172px;
   }
 }
 .site-header .site-brand,
@@ -320,8 +322,7 @@ body:has(.landing) {
     sans-serif;
   color: var(--lime);
 }
-.home-info p,
-.venue-info address {
+.home-info p {
   font-size: 15px;
   margin: 0;
 }
@@ -348,41 +349,63 @@ body:has(.landing) {
 }
 .venue-info {
   display: grid;
-  grid-template-columns: 1.1fr 1fr 1fr;
-  gap: 5vw;
-  padding: 36px 0 26px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  padding: 32px 0;
   overflow-wrap: anywhere;
 }
-.venue-footer .site-brand {
-  margin-bottom: 14px;
+.venue-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
 }
 .venue-info h2 {
   font-size: 17px;
   line-height: 36px;
-  margin: 0 0 14px;
+  margin: 0 0 10px;
   letter-spacing: 0;
 }
-.venue-info p,
-.venue-info address {
+.venue-info p {
   color: var(--muted);
-  font-style: normal;
   font-size: 15px;
   line-height: 1.6;
   margin: 0;
 }
-.venue-link,
+.venue-actions {
+  display: flex;
+  gap: 12px;
+}
+.venue-actions a,
 .venue-base a {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-  min-height: 42px;
+  min-height: 44px;
   font-weight: 600;
 }
-.venue-link {
-  margin-top: 6px;
-  color: var(--ball);
-  font-size: 14px;
+.venue-actions a,
+.venue-base .venue-top {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid #638078;
+  color: white;
+  flex: none;
+}
+.venue-base .venue-top {
+  background: var(--ball);
+  border-color: var(--ball);
+  color: var(--court);
+}
+.venue-footer a:focus-visible {
+  outline-color: white;
+}
+.venue-actions a:is(:hover, :focus-visible),
+.venue-base .venue-top:hover {
+  background: white;
+  border-color: white;
+  color: var(--court);
 }
 .venue-footer a:hover {
   text-decoration: underline;
@@ -535,33 +558,41 @@ body:has(.landing) {
     font-size: 14px;
   }
   .venue-info {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 22px;
-    padding: 24px 0 12px;
+    grid-template-columns: minmax(0, 1fr);
+    text-align: center;
+    gap: 18px;
+    padding: 24px 0 18px;
   }
   .venue-intro {
-    grid-column: 1/-1;
+    align-items: center;
+    gap: 12px;
   }
   .venue-info h2 {
     margin-bottom: 4px;
     line-height: 1.5;
     font-size: 16px;
   }
-  .venue-footer .site-brand {
-    margin-bottom: 10px;
-  }
-  .venue-info p,
-  .venue-info address {
+  .venue-info p {
     font-size: 14px;
+    text-wrap: balance;
+  }
+  .venue-map {
+    height: 164px;
   }
   .venue-base {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr auto;
     gap: 0 12px;
-    justify-content: space-between;
+    padding-top: 16px;
   }
   .venue-base small {
-    width: 100%;
     font-size: 13px;
+  }
+  .venue-base a:first-of-type {
+    justify-self: start;
+  }
+  .venue-base .venue-top {
+    grid-area: 1 / 2 / 3 / 3;
   }
   .booking-dock {
     padding: 9px 0;
@@ -572,15 +603,7 @@ body:has(.landing) {
     padding-inline: 10px;
   }
 }
-@media (max-width: 530px) {
-  .venue-info {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .venue-info > div + div {
-    border-top: 1px solid var(--line);
-    padding-top: 16px;
-  }
-}
+
 @media (max-width: 355px) {
   .home-nav {
     font-size: 12px;

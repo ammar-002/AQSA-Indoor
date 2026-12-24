@@ -1,5 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 
+export function LocationPin({ size = 18 }: { size?: number }) {
+  return (
+    <svg
+      aria-hidden
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      fill="none"
+    >
+      <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1116 0Z" />
+      <circle cx="12" cy="10" r="2.7" />
+    </svg>
+  );
+}
+
 export function VenueBrand({
   ur,
   home = false,
