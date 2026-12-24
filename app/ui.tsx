@@ -395,6 +395,17 @@ export function GuestFields() {
     </>
   );
 }
+export function fitsSelection(
+  chosen: number[],
+  lastEnd: number | undefined,
+  slot: Slot,
+) {
+  return (
+    chosen.length < 96 &&
+    lastEnd !== undefined &&
+    Math.max(lastEnd, slot.end) - Math.min(chosen[0], slot.start) <= day
+  );
+}
 export function Slots({
   slots,
   chosen,
@@ -431,11 +442,7 @@ export function Slots({
           : !chosen.length || s.end === first || lastEnd === s.start;
         const valid =
           adjacent &&
-          (on ||
-            !chosen.length ||
-            (chosen.length < 96 &&
-              lastEnd !== undefined &&
-              Math.max(lastEnd, s.end) - Math.min(first, s.start) <= day));
+          (on || !chosen.length || fitsSelection(chosen, lastEnd, s));
         const replace = !inspect && !on && !adjacent;
         return (
           <button

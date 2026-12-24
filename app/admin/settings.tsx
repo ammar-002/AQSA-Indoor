@@ -385,7 +385,7 @@ export function Configuration({
             <span>
               {staff
                 ? t("Unsaved settings", "غیر محفوظ ترتیبات")
-                : t("Also saving", "ساتھ محفوظ ہوں گے")}
+                : t("Save includes", "ساتھ محفوظ ہوں گے")}
             </span>
             {changed
               .filter(([id]) => id !== active)

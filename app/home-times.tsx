@@ -53,7 +53,9 @@ export function HomeTimes({ p, date, initial, selected, pick }: Props) {
           <strong>{dayLabel(selected, lang)}</strong>
           <span>{t("Pakistan time", "پاکستانی وقت")}</span>
           <a href={"/book?date=" + selected}>
-            {t("All times", "تمام اوقات")}{" "}
+            {free && free.length > 4
+              ? t(`See all ${free.length}`, `تمام ${free.length} دیکھیں`)
+              : t("All times", "تمام اوقات")}{" "}
             <span className="forward" aria-hidden>
               →
             </span>
@@ -141,10 +143,7 @@ function HomeSlots({ free, selected }: { free: Slot[]; selected: string }) {
         {active === null ? (
           <span>
             {free.length > 4
-              ? t(
-                  `First 4 of ${free.length}`,
-                  `کل ${free.length} میں سے پہلے 4`,
-                )
+              ? t("Choose a start time", "شروع کا وقت چنیں")
               : t(`${free.length} available`, `${free.length} دستیاب`)}
           </span>
         ) : (
@@ -163,7 +162,14 @@ function HomeSlots({ free, selected }: { free: Slot[]; selected: string }) {
         {matches.map((s) => (
           <li key={s.start}>
             <a href={"/book?date=" + selected + "&start=" + s.start}>
+              <span className="sr-only">{t("Choose", "چنیں")} </span>
               <TimeLabel slot={s} priced={price === undefined} />
+              <span className="sr-only">
+                {" "}
+                · {t("Ends at", "اختتام")}{" "}
+                {dateOf(s.start) !== dateOf(s.end) && dateOf(s.end) + " "}
+                {clock(s.end)}
+              </span>
             </a>
           </li>
         ))}

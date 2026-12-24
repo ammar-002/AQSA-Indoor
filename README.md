@@ -2,6 +2,12 @@
 
 Mobile-first Next.js application for one shared indoor sports venue. Customers use a private link. Staff manage bookings at `/admin`. English and Urdu share the same schedule. Operations use Asia/Karachi dates and UTC instants. Amounts are integer paisa.
 
+## Booking and admin controls
+
+- Choose a start time on the homepage or open the full schedule. The booking page suggests the next consecutive slot when it fits. Choosing a separate time starts a new selection. Undo restores the previous selection while those times are still available on the same date.
+- The payment screen checks the image type and size before enabling Send receipt. The server checks the file contents. Wait for staff confirmation using the private booking link.
+- In Settings, use the links beside Save includes to review other edited sections. Save settings applies all pending venue edits together. Staff accounts have separate controls. Dismissing an action result only hides the message.
+
 ## Admin security and payments
 
 Open /admin → Password, enter the current password and repeat the new one. Use a unique password of at least 12 characters and at most 72 UTF-8 bytes. Saving invalidates all sessions for that account. Sign in again and update your password manager. Six change attempts per account are allowed in each ten-minute window. The audit event records session revocation without credentials.

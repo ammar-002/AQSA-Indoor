@@ -400,6 +400,10 @@ async function main() {
       "Rs 1,500 per slot",
     );
     await expect(times.locator(".time-price")).toHaveCount(0);
+    await expect(page.locator(".opening-line a")).toContainText("See all 10");
+    await expect(times.first()).toHaveAccessibleName(
+      /Choose.*10:00 AM.*Ends at 11:00 AM/,
+    );
     const bands = page.locator(".time-bands button");
     await expect(bands.locator("strong")).toHaveText(["0", "2", "6", "2"]);
     await expect(bands.first()).toBeDisabled();
@@ -584,7 +588,15 @@ async function main() {
     await expect(starts.first()).toHaveAccessibleName(
       /10:00 AM.*Rs 1,500.*11:00 AM.*Available/,
     );
+    await starts.last().click();
+    await expect(schedule.locator(".time-legend")).toContainText(
+      "No later slot can be added",
+    );
+    await button("Clear").click();
     await starts.nth(1).click();
+    await expect(schedule.locator(".time-legend")).toContainText(
+      "Add 12:00 PM to play longer",
+    );
     await starts.nth(2).click();
     await expect(
       schedule.locator(".period-row:has([aria-pressed=true])"),

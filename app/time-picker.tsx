@@ -6,7 +6,7 @@ import {
   validDate,
   type Slot,
 } from "@/lib/calendar";
-import { cash, clock, Slots, useText } from "./ui";
+import { cash, clock, fitsSelection, Slots, useText } from "./ui";
 import { dayLabel } from "./visitor";
 import "./time-picker.css";
 
@@ -156,6 +156,16 @@ export function DaySchedule({
   const labels = usePeriods();
   const { t, lang } = useText();
   const rate = commonRate(slots);
+  const end = slots.find((slot) => slot.start === chosen.at(-1))?.end;
+  const next =
+    end === undefined
+      ? undefined
+      : slots.find(
+          (slot) =>
+            slot.start === end &&
+            slot.state === "available" &&
+            fitsSelection(chosen, end, slot),
+        );
   const groups = new Map<string, Slot[]>();
   for (const slot of slots) {
     const key = dateOf(slot.start) + "-" + periodOf(slot.start);
@@ -167,10 +177,15 @@ export function DaySchedule({
       <div className="time-legend">
         <span>
           {chosen.length
-            ? t(
-                "Add the next time to play longer",
-                "مزید وقت کے لیے اگلا سلاٹ چنیں",
-              )
+            ? next
+              ? t(
+                  `Add ${clock(next.start)} to play longer`,
+                  `مزید وقت کے لیے ${clock(next.start)} چنیں`,
+                )
+              : t(
+                  "No later slot can be added",
+                  "اس کے بعد مزید وقت دستیاب نہیں",
+                )
             : t("Choose a start time", "شروع کا وقت چنیں")}
         </span>
         {rate !== undefined && (
