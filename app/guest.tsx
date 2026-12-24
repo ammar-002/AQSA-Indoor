@@ -105,6 +105,26 @@ export function Home({ p, date, initial }: VisitorProps) {
         )}
       </div>
       <VenueFooter p={p} date={date} />
+      {pastHero && (
+        <a
+          className="scroll-top"
+          href="#top"
+          aria-label={t("Back to top", "اوپر جائیں")}
+          title={t("Back to top", "اوپر جائیں")}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M10 17V3m-6 6 6-6 6 6" />
+          </svg>
+        </a>
+      )}
     </div>
   );
 }

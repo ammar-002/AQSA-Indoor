@@ -101,25 +101,7 @@ export function VenueFooter({ p, date }: Pick<VisitorProps, "p" | "date">) {
         <small>
           © {date.slice(0, 4)} {t("Aqsa Indoor Games", "اقصیٰ انڈور گیمز")}
         </small>
-        <a href="/admin">{t("Staff sign in", "عملے کا لاگ ان")}</a>
-        <a
-          className="venue-top"
-          href="#top"
-          aria-label={t("Back to top", "اوپر جائیں")}
-          title={t("Back to top", "اوپر جائیں")}
-        >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 20 20"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path d="M10 17V3m-6 6 6-6 6 6" />
-          </svg>
-        </a>
+        <a href="/admin">{t("Admin", "ایڈمن")}</a>
       </div>
     </footer>
   );

@@ -341,9 +341,22 @@ async function main() {
         )
         .toBe(true);
     }
+    const back = page.getByRole("link", { name: "Back to top" });
+    await expect(back).toBeHidden();
     await visitSection("guide");
+    await expect(back).toHaveCSS("position", "fixed");
+    await expect(back).toBeInViewport({ ratio: 1 });
+    const dockLink = await page.locator(".booking-dock a").boundingBox();
+    const arrow = await back.boundingBox();
+    assert.ok(arrow && dockLink && arrow.x >= dockLink.x + dockLink.width);
+    assert.ok(
+      Math.abs(
+        dockLink.x + dockLink.width / 2 - page.viewportSize()!.width / 2,
+      ) < 2,
+    );
     await visitSection("visit");
     const footer = page.locator("#visit");
+    await expect(footer.locator(".scroll-top")).toHaveCount(0);
     const map = footer.locator("iframe");
     const actions = footer.locator(".venue-actions a");
     await expect(actions).toHaveCount(2);
@@ -356,9 +369,18 @@ async function main() {
         assert.ok(
           Math.abs(brand.x + brand.width / 2 - icons.x - icons.width / 2) < 2,
         );
-      for (const link of await footer
-        .locator(".venue-actions a, .venue-top")
-        .all()) {
+      if (mobile) {
+        for (const item of await footer.locator(".venue-base > *").all()) {
+          const bounds = await item.boundingBox();
+          assert.ok(
+            bounds &&
+              Math.abs(
+                bounds.x + bounds.width / 2 - page.viewportSize()!.width / 2,
+              ) < 2,
+          );
+        }
+      }
+      for (const link of await footer.locator(".venue-actions a").all()) {
         await expect(link).toHaveText("");
         await expect(link).toHaveAccessibleName(/.+/);
         await expect(link.locator("svg")).toBeVisible();
@@ -376,18 +398,22 @@ async function main() {
       footer.getByRole("link", { name: /Directions/ }),
     ).toHaveAttribute("href", "https://maps.app.goo.gl/yV2YVwqzmmWzPj9NA");
     await expect(
-      footer.getByRole("link", { name: "Staff sign in" }),
+      footer.getByRole("link", { name: "Admin", exact: true }),
     ).toHaveAttribute("href", "/admin");
     await expect(
       footer.getByRole("link", { name: /^WhatsApp/ }),
     ).toHaveAttribute("href", /^https:\/\/wa\.me\//);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(root).toHaveCSS("scroll-behavior", "auto");
-    const back = footer.getByRole("link", { name: "Back to top" });
+    await expect(back).toHaveText("");
+    await expect(back.locator("svg")).toBeVisible();
+    await expect(back).toHaveCSS("width", "44px");
+    await expect(back).toHaveCSS("height", "44px");
     await expect(back).toHaveCSS("border-radius", "50%");
     await back.scrollIntoViewIfNeeded();
     await expect(back).toBeInViewport({ ratio: 0.95 });
     await back.click();
+    await expect(back).toBeHidden();
     await expect(page).toHaveURL(/#top$/);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     await expect(nav.locator("[aria-current]")).toHaveText("Home");
