@@ -198,16 +198,28 @@ body:has(.landing) {
   border: none;
   background: var(--ball);
   color: #132c22;
-  padding: 12px 20px;
-  gap: 22px;
-  font-weight: 700;
+  min-height: 50px;
+  padding: 10px 20px;
+  padding-inline-start: 16px;
+  gap: 11px;
+  font-size: 16px;
+  font-weight: 650;
+  border-radius: 5px;
 }
-.hero-actions > .cta:hover {
-  background: #ffdc91;
+.hero-actions > .cta svg {
+  flex: none;
 }
-.hero .forward {
-  font-size: 20px;
-  line-height: 1;
+.hero-actions > .cta:focus-visible {
+  outline-color: white;
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  .hero-actions > .cta.primary:hover {
+    background: #ffdc91;
+  }
+}
+.hero-actions > .cta.primary:active {
+  background: #efb744;
 }
 .home-content {
   padding-inline: var(--gutter);
@@ -482,8 +494,8 @@ body:has(.landing) {
     margin-top: 16px;
   }
   .hero-actions > .cta {
-    width: 100%;
-    justify-content: space-between;
+    min-height: 48px;
+    font-size: 15px;
   }
   .home-times {
     padding: 20px 0 12px;

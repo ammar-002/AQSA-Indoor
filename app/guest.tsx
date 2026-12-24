@@ -22,11 +22,9 @@ export function Home({ p, date, initial }: VisitorProps) {
     observer.observe(hero);
     return () => observer.disconnect();
   }, []);
+  const bookingDate = selected === date ? undefined : selected;
   const action = p?.enabled ? (
-    <BookLink
-      date={selected === date ? undefined : selected}
-      label={t("See available times", "دستیاب اوقات دیکھیں")}
-    />
+    <BookLink date={bookingDate} calendarDay={selected} />
   ) : p?.contact ? (
     <Help contact={p.contact} />
   ) : null;
@@ -109,7 +107,10 @@ export function Home({ p, date, initial }: VisitorProps) {
         {p?.enabled && (
           <div className={pastHero ? "booking-dock stickybar" : "booking-dock"}>
             <strong>{dayLabel(selected, lang)}</strong>
-            {action}
+            <BookLink
+              date={bookingDate}
+              label={t("See available times", "دستیاب اوقات دیکھیں")}
+            />
           </div>
         )}
       </div>

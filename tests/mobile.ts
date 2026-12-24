@@ -433,6 +433,12 @@ async function main() {
       "href",
       "/book?date=" + nextDate,
     );
+    await expect(page.locator(".hero-actions svg text")).toHaveText(
+      String(Number(nextDate.slice(-2))),
+    );
+    await expect(page.locator(".hero-actions a")).toHaveAccessibleName(
+      /See times for/,
+    );
     await expect(page.locator(".booking-dock a")).toHaveAttribute(
       "href",
       "/book?date=" + nextDate,
@@ -489,6 +495,16 @@ async function main() {
     await nav.getByText("Home", { exact: true }).click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     const checkHero = async () => {
+      const action = page.locator(".hero-actions a");
+      await expect(action).toBeInViewport();
+      const size = await action.boundingBox();
+      assert.ok(
+        size && size.height >= 44 && size.width < page.viewportSize()!.width,
+      );
+      await expect(action.locator("svg")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
       const photo = await hero.boundingBox(),
         copy = await page.locator(".hero-copy").boundingBox();
       assert.ok(photo && copy);

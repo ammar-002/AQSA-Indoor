@@ -154,18 +154,61 @@ export function BookingClosed({ contact }: { contact?: string }) {
   );
 }
 
-export function BookLink({ date, label }: { date?: string; label?: string }) {
+function CalendarDay({ date }: { date: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width="26"
+      height="26"
+      viewBox="0 0 28 28"
+      fill="none"
+    >
+      <path
+        d="M3 5h22v21H3zM3 10h22M9 2v5m10-5v5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <text
+        x="14"
+        y="22"
+        fill="currentColor"
+        fontSize="11.5"
+        fontWeight="700"
+        textAnchor="middle"
+        direction="ltr"
+        lang="en"
+      >
+        {Number(date.slice(-2))}
+      </text>
+    </svg>
+  );
+}
+
+export function BookLink({
+  date,
+  label,
+  calendarDay,
+}: {
+  date?: string;
+  label?: string;
+  calendarDay?: string;
+}) {
   const { t, lang } = useText();
   return (
     <Button asChild primary>
       <a className="cta" href={date ? "/book?date=" + date : "/book"}>
+        {calendarDay && <CalendarDay date={calendarDay} />}
         {label ??
           (date
             ? t("See times for ", "اوقات دیکھیں ") + dayLabel(date, lang)
             : t("See available times", "دستیاب اوقات دیکھیں"))}{" "}
-        <span aria-hidden="true" className="forward">
-          →
-        </span>
+        {!calendarDay && (
+          <span aria-hidden="true" className="forward">
+            →
+          </span>
+        )}
       </a>
     </Button>
   );
