@@ -1,14 +1,114 @@
+import { useEffect, useRef, useState } from "react";
 import { LocationPin, VenueBrand } from "./site-nav";
 import { useText, wa } from "./ui";
 import type { VisitorProps } from "./visitor";
 
+const pin = [24.9780309, 67.0820572] as const;
+const venueLink = "https://maps.app.goo.gl/yV2YVwqzmmWzPj9NA";
+
+// The verified pin lies near the seam of two adjacent Web Mercator tiles.
+const zoom = 16;
+const x = ((pin[1] + 180) / 360) * 2 ** zoom;
+const y =
+  (1 - Math.asinh(Math.tan((pin[0] * Math.PI) / 180)) / Math.PI) *
+  2 ** (zoom - 1);
+
+function VenueMap({
+  location,
+  verified,
+}: {
+  location: string;
+  verified: boolean;
+}) {
+  const { t, lang } = useText();
+  const box = useRef<HTMLDivElement>(null);
+  const [preview, setPreview] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !verified) return;
+    // Chromium can paint cross-origin frames at the wrong scale in mobile emulation.
+    const observer = new ResizeObserver(([entry]) => {
+      const pixels = entry.devicePixelContentBoxSize?.[0]?.inlineSize;
+      if (pixels)
+        setPreview(
+          Math.abs(entry.contentRect.width * window.devicePixelRatio - pixels) >
+            2,
+        );
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [verified]);
+  const label = t("Directions on Google Maps", "گوگل میپس پر راستہ دیکھیں");
+  return (
+    <div className="venue-map" ref={box}>
+      {preview && verified ? (
+        <>
+          <a
+            className="map-directions"
+            href={venueLink}
+            aria-label={label}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {failed ? (
+              label
+            ) : (
+              <>
+                <span
+                  className="map-tiles"
+                  dir="ltr"
+                  style={{
+                    transform: `translate(${-(x % 1) * 50}%, ${-(y % 1) * 100}%)`,
+                  }}
+                >
+                  {[0, 1].map((offset) => (
+                    <img
+                      key={offset}
+                      width="256"
+                      height="256"
+                      loading="lazy"
+                      referrerPolicy="origin"
+                      alt=""
+                      onError={() => setFailed(true)}
+                      src={`https://tile.openstreetmap.org/${zoom}/${Math.floor(x) + offset}/${Math.floor(y)}.png`}
+                    />
+                  ))}
+                </span>
+                <span className="map-marker">
+                  <LocationPin size={25} />
+                </span>
+              </>
+            )}
+          </a>
+          {!failed && (
+            <a
+              className="map-credit"
+              dir="ltr"
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              © OpenStreetMap contributors
+            </a>
+          )}
+        </>
+      ) : (
+        <iframe
+          title={t("Venue location on Google Maps", "گوگل میپس پر مقام")}
+          src={`https://www.google.com/maps?output=embed&z=16&hl=${lang}&q=${encodeURIComponent(location)}`}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+        />
+      )}
+    </div>
+  );
+}
+
 export function VenueFooter({ p, date }: Pick<VisitorProps, "p" | "date">) {
   const { ur, t, lang } = useText();
   // Short links can't be embedded. Use the verified pin only for this exact link.
-  const location =
-    p?.map === "https://maps.app.goo.gl/yV2YVwqzmmWzPj9NA"
-      ? "24.9780309,67.0820572"
-      : p?.address?.en.trim();
+  const location = p?.map === venueLink ? pin.join(",") : p?.address?.en.trim();
   const directions =
     p?.map ||
     (location
@@ -88,13 +188,7 @@ export function VenueFooter({ p, date }: Pick<VisitorProps, "p" | "date">) {
           </div>
         )}
         {location && (
-          <iframe
-            className="venue-map"
-            title={t("Venue location on Google Maps", "گوگل میپس پر مقام")}
-            src={`https://www.google.com/maps?output=embed&z=16&hl=${lang}&q=${encodeURIComponent(location)}`}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-          />
+          <VenueMap location={location} verified={p?.map === venueLink} />
         )}
       </div>
       <div className="venue-base">

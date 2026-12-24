@@ -389,6 +389,54 @@ async function main() {
       }
     };
     await checkFooter(true);
+    // Exercise the mismatched pixel density without contacting either map service.
+    const phone = await context.newPage();
+    try {
+      await phone.setViewportSize({ width: 440, height: 958 });
+      await phone.addInitScript(() =>
+        Object.defineProperty(window, "devicePixelRatio", { value: 2 }),
+      );
+      await phone.route("https://www.google.com/maps?*", (route) =>
+        route.abort(),
+      );
+      let failTiles = false;
+      await phone.route("https://tile.openstreetmap.org/**", (route) =>
+        failTiles
+          ? route.abort()
+          : route.fulfill({ path: "public/aqsa-192.png" }),
+      );
+      await phone.goto("/#visit", { waitUntil: "domcontentloaded" });
+      const preview = phone.locator(".map-directions");
+      await expect(preview).toHaveAttribute(
+        "href",
+        "https://maps.app.goo.gl/yV2YVwqzmmWzPj9NA",
+      );
+      await expect(preview.locator("img")).toHaveCount(2);
+      await expect(phone.locator(".map-credit")).toBeVisible();
+      for (const w of [440, 320, 760]) {
+        await phone.setViewportSize({ width: w, height: 958 });
+        for (const selector of [".booking-dock a", ".map-marker"]) {
+          const box = await phone.locator(selector).boundingBox();
+          assert.ok(box && Math.abs(box.x + box.width / 2 - w / 2) < 2);
+        }
+        const tiles = await phone.locator(".map-tiles").boundingBox();
+        const frame = await preview.boundingBox();
+        assert.ok(
+          tiles &&
+            frame &&
+            tiles.x <= frame.x &&
+            tiles.y <= frame.y &&
+            tiles.x + tiles.width >= frame.x + frame.width &&
+            tiles.y + tiles.height >= frame.y + frame.height,
+        );
+      }
+      failTiles = true;
+      await phone.reload({ waitUntil: "domcontentloaded" });
+      await preview.scrollIntoViewIfNeeded();
+      await expect(preview).toHaveText("Directions on Google Maps");
+    } finally {
+      await phone.close();
+    }
     await expect(map).toHaveAttribute("loading", "lazy");
     await expect(map).toHaveAttribute(
       "src",

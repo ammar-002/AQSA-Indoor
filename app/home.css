@@ -31,7 +31,52 @@ body:has(.landing) {
   grid-template-columns: 1fr auto 1fr auto;
   gap: 10px;
 }
+.venue-map iframe,
+.map-directions {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.map-directions:focus-visible {
+  outline-offset: -4px;
+}
+.map-tiles {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(110%, 520px);
+  display: flex;
+  pointer-events: none;
+}
+.map-tiles img {
+  width: 50%;
+  height: auto;
+}
+.map-marker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--court);
+  background: var(--ball);
+  border: 2px solid var(--court);
+  border-radius: 50%;
+}
+.map-credit {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  padding: 2px 5px;
+  background: white;
+  color: #14332a;
+  font-size: 11px;
+}
 .venue-map {
+  position: relative;
+  overflow: hidden;
   display: block;
   grid-column: 1 / -1;
   width: 100%;
@@ -595,6 +640,12 @@ body:has(.landing) {
   .venue-base small {
     font-size: 13px;
   }
+  .booking-dock.stickybar {
+    padding-inline: 52px;
+  }
+  .booking-dock strong {
+    display: none;
+  }
   .booking-dock {
     padding: 9px 0;
     font-size: 13px;
@@ -602,22 +653,13 @@ body:has(.landing) {
   .booking-dock .cta {
     font-size: 14px;
     padding-inline: 10px;
+    width: min(100%, 320px);
+    margin-inline: auto;
   }
 }
 
 @media (max-width: 355px) {
   .home-nav {
     font-size: 12px;
-  }
-}
-@media (max-width: 420px) {
-  .booking-dock.stickybar {
-    padding-inline: 52px;
-  }
-  .booking-dock strong {
-    display: none;
-  }
-  .booking-dock .cta {
-    width: 100%;
   }
 }
