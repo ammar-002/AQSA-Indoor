@@ -597,8 +597,8 @@ async function main() {
     await times.first().click();
     await expect(dateSelector).toHaveValue(following);
     await expect(page.locator("button.slot[aria-pressed=true]")).toHaveCount(1);
-    await expect(button("Continue")).toBeVisible();
-    await button("Continue").click();
+    await expect(button("Enter details")).toBeVisible();
+    await button("Enter details").click();
     await expect(page.locator(".payment-split")).toBeVisible();
     await page.goto("/");
     await button("Today").click();
@@ -754,7 +754,7 @@ async function main() {
     );
     await button("Clear").click();
     await page.locator("button.slot:enabled").first().click();
-    await expect(button("Continue")).toBeInViewport();
+    await expect(button("Enter details")).toBeInViewport();
     await expect(page.locator(".selection-bar")).toContainText("Rs 450");
     await page.locator("button.slot:enabled").nth(1).click();
     await expect(page.locator(".selection-bar")).toContainText("Rs 3,000");
@@ -766,12 +766,12 @@ async function main() {
     await expect(page.locator(".selection-bar")).toContainText("Rs 3,000");
     await expect(button("Undo")).toHaveCount(0);
     await button("Clear").click();
-    await expect(button("Continue")).toHaveCount(0);
+    await expect(button("Enter details")).toHaveCount(0);
     await button("Undo").click();
     await expect(page.locator("button.slot[aria-pressed=true]")).toHaveCount(2);
     await button("Clear").click();
     await page.locator("button.slot:enabled").first().click();
-    await button("Continue").click();
+    await button("Enter details").click();
     await expect(activeStep).toContainText("Details");
     await expect(page.locator(".quote .payment-split span")).toHaveAttribute(
       "style",
@@ -787,23 +787,24 @@ async function main() {
     await page.getByText("Cancellation policy").click();
     await page.locator("input[name=name]").fill("Mobile guest");
     await page.locator("input[name=phone]").fill("123");
-    await button("Reserve and pay").click();
+    await expect(button("Continue to payment")).toBeInViewport();
+    await button("Continue to payment").click();
     await expect(page.locator("input[name=phone]")).toBeFocused();
     await page.locator("input[name=phone]").fill("03001234567");
     await button("Edit time").click();
     await expect(activeStep).toContainText("Time");
-    await button("Continue").click();
+    await button("Enter details").click();
     await expect(page.locator("input[name=name]")).toHaveValue("Mobile guest");
     await page.goBack();
     await expect(activeStep).toContainText("Time");
-    await button("Continue").click();
+    await button("Enter details").click();
     await expect(page.locator("input[name=phone]")).toHaveValue("03001234567");
     await button("اردو").click();
     await expect(activeStep).toContainText("تفصیل");
     await width();
     await button("English").click();
     await width();
-    await button("Reserve and pay").click();
+    await button("Continue to payment").click();
     await page.waitForURL("**/track/*");
     const trackingUrl = page.url();
     await expect(activeStep).toContainText("Payment");

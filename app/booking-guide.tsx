@@ -56,32 +56,29 @@ export function BookingGuide() {
       Art: Calendar,
       title: t("Pick a time", "وقت چنیں"),
       text: t(
-        "Choose a date and time. Add the next slot to play longer.",
-        "تاریخ اور وقت چنیں۔ زیادہ دیر کھیلنے کے لیے اگلا سلاٹ بھی چنیں۔",
+        "Add consecutive slots for more time.",
+        "زیادہ وقت کے لیے ساتھ والے سلاٹ چنیں۔",
       ),
     },
     {
       Art: Reservation,
       title: t("Reserve your slot", "سلاٹ روکیں"),
       text: t(
-        "Enter your name and WhatsApp number to hold the time.",
-        "وقت روکنے کے لیے نام اور واٹس ایپ نمبر لکھیں۔",
+        "Enter your name and WhatsApp number.",
+        "نام اور واٹس ایپ نمبر لکھیں۔",
       ),
     },
     {
       Art: Receipt,
       title: t("Pay the advance", "پیشگی رقم ادا کریں"),
-      text: t(
-        "Transfer the advance and upload your receipt.",
-        "پیشگی رقم بھیج کر رسید اپ لوڈ کریں۔",
-      ),
+      text: t("Send your payment screenshot.", "ادائیگی کا اسکرین شاٹ بھیجیں۔"),
     },
     {
       Art: Confirmation,
       title: t("Check your booking", "بکنگ چیک کریں"),
       text: t(
-        "Use your booking link to check if your time is confirmed.",
-        "تصدیق دیکھنے کے لیے اپنا بکنگ لنک کھولیں۔",
+        "Open your link for confirmation.",
+        "تصدیق کے لیے اپنا لنک کھولیں۔",
       ),
     },
   ];

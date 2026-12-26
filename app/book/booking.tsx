@@ -282,7 +282,7 @@ export function Book({
                   {t("Clear", "صاف کریں")}
                 </button>
                 <Button primary disabled={!ready} onClick={proceed}>
-                  {t("Continue", "آگے بڑھیں")}{" "}
+                  {t("Enter details", "تفصیل درج کریں")}{" "}
                   <span className="forward" aria-hidden="true">
                     →
                   </span>
@@ -295,18 +295,7 @@ export function Book({
       <div hidden={!checking}>
         <div className="checkout details-step">
           <article>
-            <h2>{t("Your booking", "آپ کی بکنگ")}</h2>
             {summary}
-            <p>
-              {t(
-                "After you reserve, you have",
-                "بکنگ کے بعد رسید بھیجنے کے لیے",
-              )}{" "}
-              <strong>
-                {p.hold} {t("minutes", "منٹ")}
-              </strong>{" "}
-              {t("to upload your payment receipt.", "ہوں گے۔")}
-            </p>
             <details className="policy">
               <summary>
                 {t("Cancellation policy", "منسوخی کی شرائط")}{" "}
@@ -334,12 +323,6 @@ export function Book({
             }}
           >
             <GuestFields />
-            <small>
-              {t(
-                "Use the number staff can reach you on.",
-                "وہ نمبر دیں جس پر آپ سے رابطہ ہو سکے۔",
-              )}
-            </small>
             <ErrorText error={submit.error} />
             {priceChanged && (
               <p role="alert">
@@ -365,13 +348,13 @@ export function Book({
               <Button primary disabled={submit.busy}>
                 {submit.busy
                   ? t("Reserving…", "بکنگ جاری ہے…")
-                  : t("Reserve and pay", "بک کریں اور ادا کریں")}
+                  : t("Continue to payment", "ادائیگی کی تفصیل دیکھیں")}
               </Button>
             )}
             <small>
               {t(
-                "Next, transfer the advance and upload a screenshot. No automatic charge.",
-                "اگلا قدم رقم بھیجنا اور رسید اپ لوڈ کرنا ہے۔ رقم خود نہیں کٹے گی۔",
+                `Slot held for ${p.hold} min. No automatic charge.`,
+                `سلاٹ ${p.hold} منٹ کے لیے رکے گا۔ رقم خود نہیں کٹے گی۔`,
               )}
             </small>
           </form>

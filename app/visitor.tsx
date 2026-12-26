@@ -63,9 +63,7 @@ export function BookingCosts(props: CostsProps) {
           <div>
             <dt>
               {split && <i aria-hidden className="part-key rest" />}
-              {mode === "quote"
-                ? t("Due on arrival", "آمد پر بقایا")
-                : t("Due on arrival", "آمد پر بقایا")}
+              {t("Due on arrival", "آمد پر بقایا")}
             </dt>
             <dd>{cash(Math.max(0, total - amount))}</dd>
           </div>
