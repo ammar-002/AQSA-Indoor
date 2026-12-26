@@ -14,6 +14,58 @@ async function checkDividers(page: Page, selectors: string[]) {
   }
 }
 
+async function checkPaymentStates(page: Page) {
+  const start = Date.now() + 3600000;
+  const fixture = {
+    id: "demo",
+    ref: "DEMO42",
+    start,
+    end: start + 3600000,
+    total: 300000,
+    paid: 0,
+    advance: 60000,
+    deadline: Date.now() + 600000,
+    status: "held",
+    reason: "",
+    accounts: [
+      { method: "Easypaisa", title: "A", number: "1111" },
+      { method: "JazzCash", title: "B", number: "2222" },
+    ],
+  };
+  await page.route("**/api/track/demo", (route) =>
+    route.fulfill({ json: fixture }),
+  );
+  await page.goto("/track/demo");
+  const account = page.getByLabel("Payment account");
+  await expect(page.locator(".account-row")).toContainText("1111");
+  await account.selectOption("1");
+  await expect(page.locator(".account-row")).toContainText("2222");
+  await expect(page.locator(".account-row")).not.toContainText("1111");
+  await page.locator("input[type=file]").setInputFiles("public/aqsa-192.png");
+  const refresh = () => page.getByRole("button", { name: "Refresh" }).click();
+  fixture.status = "correction";
+  fixture.reason = "Please include the transfer ID";
+  await refresh();
+  await expect(page.getByText(fixture.reason)).toBeVisible();
+  await expect(page.locator(".account-row")).toHaveCount(0);
+  await expect(page.locator(".send-receipt")).toBeDisabled();
+  await expect(page.locator("input[type=file]")).toHaveAccessibleName(
+    "Choose screenshot",
+  );
+  fixture.status = "held";
+  fixture.reason = "";
+  fixture.accounts = [];
+  await refresh();
+  await expect(page.locator(".transfer").getByRole("alert")).toContainText(
+    "Contact staff before paying",
+  );
+  fixture.deadline = Date.now() - 2000;
+  await refresh();
+  await expect(page.getByText("Time ran out")).toBeVisible();
+  await expect(page.locator("input[type=file]")).toHaveCount(0);
+  await expect(page.locator(".status-note")).toContainText("before rebooking");
+}
+
 async function main() {
   const url = new URL(process.env.DATABASE_URL!);
   assert.ok(
@@ -447,16 +499,24 @@ async function main() {
           const box = await phone.locator(selector).boundingBox();
           assert.ok(box && Math.abs(box.x + box.width / 2 - w / 2) < 2);
         }
-        const tiles = await phone.locator(".map-tiles").boundingBox();
-        const frame = await preview.boundingBox();
-        assert.ok(
-          tiles &&
-            frame &&
-            tiles.x <= frame.x &&
-            tiles.y <= frame.y &&
-            tiles.x + tiles.width >= frame.x + frame.width &&
-            tiles.y + tiles.height >= frame.y + frame.height,
-        );
+        // Measure both rectangles in the same frame while the anchor scroll settles.
+        await expect
+          .poll(() =>
+            preview.evaluate((el) => {
+              const frame = el.getBoundingClientRect();
+              const tiles = el
+                .querySelector(".map-tiles")
+                ?.getBoundingClientRect();
+              return (
+                !!tiles &&
+                tiles.left <= frame.left &&
+                tiles.top <= frame.top &&
+                tiles.right >= frame.right &&
+                tiles.bottom >= frame.bottom
+              );
+            }),
+          )
+          .toBe(true);
       }
       failTiles = true;
       await phone.reload({ waitUntil: "domcontentloaded" });
@@ -681,10 +741,16 @@ async function main() {
     await button("English").click();
     await button("Use dark mode").click();
     await expect(root).toHaveAttribute("data-theme", "dark");
-    await page
-      .getByRole("link", { name: /See available times/ })
-      .first()
-      .click();
+    // Wait for the initial live schedule before editing the server-rendered date.
+    await Promise.all([
+      page.waitForResponse(
+        (r) => r.url().includes("/api/availability?") && r.ok(),
+      ),
+      page
+        .getByRole("link", { name: /See available times/ })
+        .first()
+        .click(),
+    ]);
     const tomorrow = shift(dateOf(Date.now()), 1);
     const activeStep = page.locator(".progress [aria-current=step]");
     await expect(activeStep).toContainText("Time");
@@ -824,14 +890,22 @@ async function main() {
       page.getByText("Test", { exact: false }).first(),
     ).toBeVisible();
     const file = page.locator("input[type=file]");
-    await expect(button("Send receipt")).toBeDisabled();
+    await expect(file).toHaveAccessibleName("Choose screenshot");
+    await expect(page.locator(".receipt-picker")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".cost-details .costs")).toBeHidden();
+    await page.locator(".cost-details summary").click();
+    await expect(page.locator(".cost-details .costs")).toBeVisible();
+    await page.locator(".cost-details summary").click();
+    await expect(page.locator(".send-receipt")).toBeDisabled();
+    await expect(button("Send receipt")).toBeHidden();
     await file.setInputFiles({
       name: "empty.png",
       mimeType: "image/png",
       buffer: Buffer.alloc(0),
     });
     await expect(page.locator("form [role=alert]")).toBeVisible();
-    await expect(button("Send receipt")).toBeDisabled();
+    await expect(page.locator(".send-receipt")).toBeDisabled();
+    await expect(button("Send receipt")).toBeHidden();
     await file.setInputFiles({
       name: "bad.png",
       mimeType: "image/png",
@@ -841,9 +915,15 @@ async function main() {
     await expect(page.locator("form [role=alert]")).toBeVisible();
     await file.setInputFiles("public/aqsa-192.png");
     await expect(page.getByText(/Ready to send/)).toBeVisible();
+    await expect(file).toHaveAccessibleName("Change screenshot");
+    await expect(button("Send receipt")).toBeInViewport({ ratio: 1 });
     await button("Send receipt").click();
     await expect(page.getByText("Payment under review")).toBeVisible();
     await expect(activeStep).toContainText("Status");
+    await expect(page.locator(".private-link .primary")).toBeInViewport();
+    await expect(button("Copy booking link")).toBeVisible();
+    await expect(page.locator(".account-row")).toHaveCount(0);
+    await expect(page.locator(".status-note")).toContainText("Don’t pay again");
     await expect(button("Send receipt")).toHaveCount(0);
     const proof = await db.proof.findFirstOrThrow();
     assert.equal(
@@ -901,6 +981,7 @@ async function main() {
       /width:\s*30%/,
     );
     await expect(receipt.locator("input[type=file]")).toHaveCount(0);
+    await checkPaymentStates(receipt);
     await receipt.close();
     await button("Calendar").click();
     const regular = page.getByText("Regular bookings", { exact: true });
@@ -1076,7 +1157,7 @@ async function main() {
 main()
   .catch((e) => {
     console.error(
-      String(e)
+      (e instanceof Error ? (e.stack ?? e.message) : String(e))
         .replace(/track\/[\w-]+/g, "track/[private]")
         .slice(0, 500),
     );

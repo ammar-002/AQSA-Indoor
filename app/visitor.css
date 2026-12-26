@@ -225,33 +225,98 @@ html:has(dialog[open]) {
   padding: 5px 10px;
   border-radius: var(--radius);
 }
-.transfer input[type="file"] {
-  padding: 9px;
+.tracking:not(:has(.transfer)) {
+  max-width: 540px;
 }
-.transfer input::file-selector-button {
-  cursor: pointer;
+.tracking-content:not(:has(.transfer)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tracking .step-heading {
+  margin-bottom: 10px;
+}
+.tracking .step-heading h1 {
+  font-size: clamp(21px, 3vw, 27px);
+}
+.status-note,
+.transfer p {
+  margin: 6px 0 12px;
+  font-size: 14px;
+}
+.payment-head h2 {
+  color: var(--lime);
+  font-size: 26px;
+}
+.payment-head + small {
+  margin: 3px 0 12px;
+}
+.receipt-picker {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 650;
   border-radius: var(--radius);
+  margin: 6px 0;
   background: var(--hint);
   color: var(--lime);
-  padding: 6px 8px;
-  margin-inline-end: 8px;
 }
+.receipt-picker.primary {
+  min-height: 50px;
+  background: var(--lime);
+  color: var(--active);
+}
+.receipt-picker input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.receipt-picker:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+#receipt-hint,
 .private-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  background: var(--hint);
-  padding: 12px 16px;
-  border-radius: var(--radius);
-  margin: 12px 0;
+  text-align: center;
 }
-.private-link small {
-  display: block;
+#receipt-hint bdi {
+  overflow-wrap: anywhere;
+}
+.checkout .send-receipt[hidden] {
+  display: none;
+}
+.booking-id {
+  font-size: 14px;
+  color: var(--muted);
+}
+.booking-id bdi {
+  color: var(--ink);
+  font-weight: 700;
+}
+.booking-record .play-time {
+  margin: 8px 0 0;
 }
 .private-link button {
-  flex: none;
+  width: 100%;
+  min-height: 48px;
 }
+.private-link small {
+  margin-top: 4px;
+}
+.booking-help {
+  justify-content: center;
+  margin-top: 10px;
+}
+.booking-help .cta:not(.primary) {
+  background: transparent;
+  color: var(--lime);
+  border: 0;
+}
+.cost-details,
+.cost-details summary,
 .details-step .policy,
 .details-step summary {
   border: 0;
@@ -259,6 +324,7 @@ html:has(dialog[open]) {
   margin: 0;
   background: transparent;
 }
+.cost-details summary,
 .details-step summary {
   color: var(--lime);
   font-size: 15px;
@@ -267,6 +333,7 @@ html:has(dialog[open]) {
 .details-step .policy[open] summary {
   margin: 0;
 }
+.cost-details[open] summary span,
 .details-step .policy[open] span {
   transform: rotate(180deg);
 }
@@ -274,23 +341,24 @@ html:has(dialog[open]) {
   scroll-margin-bottom: 140px;
 }
 @media (max-width: 650px) {
-  .private-link {
-    flex-wrap: wrap;
+  .tracking .progress {
+    margin-bottom: 10px;
   }
-  .private-link button {
-    width: 100%;
+  .transfer,
+  .booking-record article {
+    padding: 12px;
   }
   .details-step article {
     padding-block: 10px;
   }
-  .details-step .play-time {
+  .checkout .play-time {
     display: flex;
     gap: 4px 8px;
     align-items: baseline;
     flex-wrap: wrap;
     margin: 6px 0;
   }
-  .details-step .play-time bdi {
+  .checkout .play-time bdi {
     font-size: 16px;
   }
   .details-step dl {
